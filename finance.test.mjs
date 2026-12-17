@@ -6,6 +6,7 @@ import {
   computeWalletBalances,
   computeCategoryBudgets,
   computeMonthlySeries,
+  parseReceiptText,
   DEFAULT_CONFIG,
   DEFAULT_WALLETS,
 } from './finance.js';
@@ -108,4 +109,22 @@ test('computeCategoryBudgets supports custom expenseCategories', () => {
   assert.equal(res.length, 1);
   assert.equal(res[0].label, 'Peliharaan');
   assert.equal(res[0].pct, 60);
+});
+
+test('parseReceiptText extracts item lines and total while ignoring tunai/kembali', () => {
+  const sample = `
+    INDOMARET
+    Kopi Susu Gula Aren 25.000
+    Roti Coklat Rp 14.500
+    SUBTOTAL 39.500
+    TOTAL 39.500
+    TUNAI 50.000
+    KEMBALI 10.500
+  `;
+  const parsed = parseReceiptText(sample);
+  assert.equal(parsed.items.length, 2);
+  assert.equal(parsed.items[0].name, 'Kopi Susu Gula Aren');
+  assert.equal(parsed.items[0].amount, 25000);
+  assert.equal(parsed.items[1].amount, 14500);
+  assert.equal(parsed.total, 39500);
 });

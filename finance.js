@@ -87,11 +87,11 @@ export function calculateSummary(transactions, config = DEFAULT_CONFIG) {
     } else if (tx.type === 'expense') {
       const meta = expenseMeta[tx.category] || EXPENSE_META[tx.category];
       const group = meta?.group || 'wants';
-      if (group === 'needs') needsTotal += amount;
+      if (group === 'needs' || group === 'debt') needsTotal += amount;
       else if (group === 'social') socialTotal += amount;
       else if (group === 'sinking') sinkingTotal += amount;
       else wantsTotal += amount;
-      if (meta?.isDebt) totalDebtPayment += amount;
+      if (meta?.isDebt || group === 'debt') totalDebtPayment += amount;
     } else if (tx.type === 'saving') {
       totalSaving += amount;
       if (tx.category === 'emergency') emergencyAdded += amount;
@@ -166,7 +166,7 @@ export function evaluateFinancialHealth(summary, totalEmergencyFund, config = DE
 
   const targetSave = Number(config.savingTargetPct) || 20;
   if (savingRatio === 0) {
-    criticalFlags += 1;
+    warningFlags += 1;
     insights.push(`Belum ada alokasi saving bulan ini (target minimal ${targetSave}%).`);
   } else if (savingRatio < targetSave) {
     warningFlags += 1;
@@ -283,4 +283,36 @@ export function computeMonthlySeries(allTransactions, endMonthKey, count = 6) {
     series.push({ key, label, income, spending, saved: netSaved });
   }
   return series;
+}
+
+const IGNORE_RECEIPT_KEYWORDS = /\b(subtotal|sub\s*total|total|tunai|cash|kembali|change|ppn|tax|pajak|diskon|discount|bayar|debit|qris)\b/i;
+
+export function parseReceiptText(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = [];
+  let detectedTotal = 0;
+
+  for (const line of lines) {
+    // Match trailing price like 25.000, 25,000, Rp 25.000, 25000
+    const m = line.match(/^(.*?)\s+(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})$/i);
+    if (!m) continue;
+    const rawName = m[1].replace(/^[\d\sxX*.-]+(?=[A-Za-z])/, '').trim();
+    const amount = Number(m[2].replace(/[.,]/g, '')) || 0;
+    if (amount <= 0) continue;
+
+    if (/\btotal\b/i.test(line) && !/subtotal/i.test(line)) {
+      detectedTotal = amount;
+      continue;
+    }
+    if (IGNORE_RECEIPT_KEYWORDS.test(line)) continue;
+    if (rawName.length < 2) continue;
+
+    items.push({ name: rawName, amount });
+  }
+
+  const sumItems = items.reduce((a, it) => a + it.amount, 0);
+  return {
+    items,
+    total: detectedTotal > 0 ? detectedTotal : sumItems,
+  };
 }
