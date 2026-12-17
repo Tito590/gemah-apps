@@ -202,7 +202,15 @@ function showToast(msg, variant = 'success') {
 
 function switchTab(tabName) {
   document.querySelectorAll('.bnav-item[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
-  document.querySelectorAll('.tab-view').forEach((v) => v.classList.toggle('hidden', v.id !== `tab-${tabName}`));
+  document.querySelectorAll('.tab-view').forEach((v) => {
+    const active = v.id === `tab-${tabName}`;
+    v.classList.toggle('hidden', !active);
+    v.classList.remove('tab-enter');
+    if (active) {
+      void v.offsetWidth;
+      v.classList.add('tab-enter');
+    }
+  });
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -642,6 +650,13 @@ function setAuthenticated(isAuthed) {
 }
 
 // Init
+try {
+  if (typeof window.LocomotiveScroll === 'function') {
+    window.__locoScroll = new window.LocomotiveScroll({ lenisOptions: { lerp: 0.12, duration: 1.0 } });
+  }
+} catch {
+  // Fallback to native smooth scroll if offline.
+}
 $('monthFilter').value = currentMonthISO();
 $('qDate').value = todayISO();
 populateWalletSelects();
