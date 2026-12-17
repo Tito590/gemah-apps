@@ -128,3 +128,18 @@ test('parseReceiptText extracts item lines and total while ignoring tunai/kembal
   assert.equal(parsed.items[1].amount, 14500);
   assert.equal(parsed.total, 39500);
 });
+
+test('evaluateFinancialHealth returns null emergencyRunwayMonths when expense is 0', () => {
+  const summary = {
+    totalIncome: 893596,
+    totalExpense: 0,
+    needsTotal: 0,
+    wantsTotal: 0,
+    totalDebtPayment: 0,
+    totalSaving: 242620,
+    savingGap: 0,
+    cashflow: 650976,
+  };
+  const health = evaluateFinancialHealth(summary, 242620, DEFAULT_CONFIG);
+  assert.equal(health.ratios.emergencyRunwayMonths, null);
+});

@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f1602a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Gemah Apps" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./assets/icons/app-icon-192.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/app-icon-192.png" />
   <title>Gemah Apps — Pencatat Keuangan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,8 +64,8 @@
             <div class="hero-amount mono" id="homeSafeSpend">Rp 0</div>
             <p class="hero-sub" id="homeHeroSub">Total saldo Rp 0 • Belum ada catatan bulan ini</p>
             <div class="hero-split-box">
-              <div class="hero-split-col">
-                <span class="gs-label">Uang Masuk</span>
+              <div class="hero-split-col clickable" id="homeIncomeCol" title="Tap untuk lihat rincian Uang Masuk">
+                <span class="gs-label">Uang Masuk ⓘ</span>
                 <strong class="gs-val mono" id="homeIncome" style="color:#059669;">+Rp 0</strong>
               </div>
               <div class="hero-split-col">
@@ -201,7 +208,7 @@
       <section id="tab-budget" class="tab-view hidden">
         <header class="light-topbar">
           <div>
-            <h1 class="m-title">Wajib & Budget</h1>
+            <h1 class="m-title">Budget Plan</h1>
             <p class="m-muted">Pengeluaran wajib, cicilan & urutan</p>
           </div>
           <span class="m-muted mono" id="budTotalTop">Rp 0</span>
@@ -264,7 +271,7 @@
       <section id="tab-settings" class="tab-view hidden">
         <header class="light-topbar">
           <div>
-            <h1 class="m-title">Settings</h1>
+            <h1 class="m-title">Setting</h1>
             <p class="m-muted">Dompet, target, Google Sheets & akun</p>
           </div>
           <button type="button" id="btnLogout" class="btn-danger-sm">Keluar</button>
@@ -341,6 +348,7 @@
           <!-- Data Backup & Reset -->
           <article class="m-card">
             <div class="m-card-head"><h2>Cadangan & Data</h2></div>
+            <button type="button" id="btnInstallPwa" class="btn-gradient btn-full hidden" style="margin-bottom:10px;">Install Gemah Apps ke Layar Utama</button>
             <div class="m-split" style="margin-bottom:10px;">
               <button type="button" id="btnExportCSV" class="btn-soft">Ekspor CSV</button>
               <button type="button" id="btnBackupJSON" class="btn-soft">Backup JSON</button>
@@ -370,7 +378,7 @@
           </button>
           <button type="button" class="bnav-item" data-tab="settings">
             <img class="ico-png-sm" src="./assets/icons/settings.png" alt="" />
-            <span>Settings</span>
+            <span>Setting</span>
           </button>
         </nav>
         <button type="button" id="btnCenterAdd" class="bnav-fab" aria-label="Catat Transaksi">
@@ -529,6 +537,59 @@
     </form>
   </dialog>
 
+  <!-- Edit Wallet Modal -->
+  <dialog id="editWalletModal" class="m-modal">
+    <div class="m-modal-head">
+      <h3>Edit Akun & Dompet</h3>
+      <button type="button" id="closeEditWalletModal" class="btn-icon-sm" aria-label="Tutup">✕</button>
+    </div>
+    <form id="editWalletForm" class="m-modal-body m-form">
+      <div class="m-field">
+        <label for="ewName">Nama Dompet / Akun</label>
+        <input type="text" id="ewName" class="m-input" required maxlength="36" />
+      </div>
+      <div class="m-field">
+        <label for="ewBalance">Saldo Saat Ini (Rp)</label>
+        <input type="text" inputmode="numeric" id="ewBalance" class="m-input mono rupiah-input" required />
+        <span class="m-muted">Saldo awal dompet akan disesuaikan otomatis agar saldo saat ini cocok.</span>
+      </div>
+      <button type="submit" class="btn-gradient btn-full">Simpan Perubahan</button>
+    </form>
+  </dialog>
+
+  <!-- Double Validation Confirmation Modal -->
+  <dialog id="confirmResetModal" class="m-modal">
+    <div class="m-modal-head">
+      <h3 id="dcTitle">Konfirmasi Hapus</h3>
+      <button type="button" id="closeConfirmResetModal" class="btn-icon-sm" aria-label="Tutup">✕</button>
+    </div>
+    <div class="m-modal-body m-form">
+      <div id="resetStep1">
+        <div class="param-card param-critical" style="margin-bottom:12px;">
+          <strong>Langkah 1 dari 2 • Peringatan</strong>
+          <p id="dcMessage1">Yakin ingin melanjutkan tindakan ini?</p>
+        </div>
+        <div class="m-split">
+          <button type="button" id="resetCancelBtn1" class="btn-soft">Batal</button>
+          <button type="button" id="resetNextBtn" class="btn-danger-sm">Lanjutkan</button>
+        </div>
+      </div>
+      <div id="resetStep2" class="hidden">
+        <div class="param-card param-critical" style="margin-bottom:10px;">
+          <strong>Langkah 2 dari 2 • Validasi Akhir</strong>
+          <p id="dcMessage2">Ketik <b>HAPUS</b> di bawah ini untuk konfirmasi akhir.</p>
+        </div>
+        <div class="m-field" style="margin-bottom:12px;">
+          <input type="text" id="resetConfirmInput" class="m-input" placeholder="Ketik HAPUS" autocomplete="off" />
+        </div>
+        <div class="m-split">
+          <button type="button" id="resetBackBtn" class="btn-soft">Kembali</button>
+          <button type="button" id="resetFinalBtn" class="btn-danger-sm" disabled style="opacity:0.5;">Ya, Hapus</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Tips & App Info Modal (Lightbulb Button) -->
   <dialog id="tipsModal" class="m-modal">
     <div class="m-modal-head">
@@ -551,7 +612,7 @@
         </div>
         <div class="param-card">
           <strong>4. Database Google Sheets</strong>
-          <p>Data tersimpan di perangkat ini dan otomatis tersinkron ke Google Sheets yang sudah dihubungkan di menu <b>Settings</b>.</p>
+          <p>Data tersimpan di perangkat ini dan otomatis tersinkron ke Google Sheets yang sudah dihubungkan di menu <b>Setting</b>.</p>
         </div>
       </div>
     </div>

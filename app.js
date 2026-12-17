@@ -396,9 +396,7 @@ function renderAll() {
   $('insBabyWidget').innerHTML = babyHtml;
 
   // Home Hero (Human-friendly greeting & status copy)
-  const hr = new Date().getHours();
-  const greet = hr < 11 ? 'Selamat pagi' : hr < 15 ? 'Selamat siang' : hr < 19 ? 'Selamat sore' : 'Selamat malam';
-  $('heroGreeting').textContent = `${greet}! Uang aman dipakai`;
+  $('heroGreeting').textContent = 'Hallo Cendidi';
   $('homeSafeSpend').textContent = formatIDR(summary.safeToSpend);
   const moodSub = health.level === 'healthy'
     ? 'Keuangan sehat, tabungan aman'
@@ -408,7 +406,12 @@ function renderAll() {
     ? 'Belum ada pemasukan tercatat bulan ini'
     : 'Cashflow aman, tinggal sisihkan tabungan';
   $('homeHeroSub').textContent = `Saldo semua dompet ${formatIDR(netBalance)} • ${moodSub}`;
-  $('homeIncome').textContent = `+${formatIDR(summary.totalIncome)}`;
+  const walletIds = new Set(state.wallets.map((w) => w.id));
+  const totalInitialBalance = state.wallets.reduce((a, w) => a + (Number(w.initialBalance) || 0), 0);
+  const allIncomeTxs = state.transactions.filter((t) => t.type === 'income' && (!t.walletId || walletIds.has(t.walletId)));
+  const allTimeIncome = allIncomeTxs.reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  const totalUangMasuk = totalInitialBalance + allTimeIncome;
+  $('homeIncome').textContent = `+${formatIDR(totalUangMasuk)}`;
   $('homeExpense').textContent = `-${formatIDR(summary.totalExpense)}`;
   $('homeTxCount').textContent = `${monthTxs.length}`;
   $('homeSaving').textContent = formatIDR(summary.totalSaving);
@@ -473,10 +476,10 @@ function renderAll() {
     {
       id: 'emergency',
       name: 'Dana Darurat',
-      val: `${health.ratios.emergencyRunwayMonths} bln`,
-      sub: `Target ${state.config.emergencyTargetMonths} bln`,
-      desc: 'Menunjukkan berapa bulan kamu bisa bertahan hidup dari saldo tabungan darurat jika tiba-tiba tidak ada pemasukan.',
-      formula: `Rumus: Saldo Rekening Tabungan ÷ Pengeluaran Wajib Bulanan. Target aman minimal 3–${state.config.emergencyTargetMonths} bulan.`,
+      val: health.ratios.emergencyRunwayMonths === null ? 'Belum dihitung' : `${health.ratios.emergencyRunwayMonths} bln`,
+      sub: health.ratios.emergencyRunwayMonths === null ? 'Catat pengeluaran dulu' : `Target ${state.config.emergencyTargetMonths} bln`,
+      desc: 'Menunjukkan berapa bulan tabungan daruratmu bisa menutup pengeluaran wajib bulanan jika tidak ada pemasukan.',
+      formula: `Rumus: Saldo Rekening Tabungan ÷ Pengeluaran Wajib Bulanan. Target aman minimal 3–${state.config.emergencyTargetMonths} bulan. Jika pengeluaran bulan ini masih Rp 0, rasio belum bisa dihitung.`,
     },
   ];
   const bulbPng = '<img class="ico-png-sm" src="./assets/icons/bulb.png" alt="" />';
@@ -582,6 +585,7 @@ function renderAll() {
       <div class="tx-left"><div class="tx-title">${escapeHtml(w.name)}</div></div>
       <div class="tx-right">
         <span class="mono" style="font-weight:700;${w.balance < 0 ? 'color:var(--rose);' : ''}">${formatIDR(w.balance)}</span>
+        <button type="button" class="pencil-btn" data-edit-wallet="${escapeHtml(w.id)}" title="Edit Dompet" aria-label="Edit ${escapeHtml(w.name)}">✎</button>
         <button type="button" class="btn-icon-sm" data-del-wallet="${escapeHtml(w.id)}" title="Hapus">✕</button>
       </div>
     </div>
@@ -650,6 +654,25 @@ function setAuthenticated(isAuthed) {
 }
 
 // Init
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  $('btnInstallPwa')?.classList.remove('hidden');
+});
+
+$('btnInstallPwa')?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  $('btnInstallPwa').classList.add('hidden');
+});
+
 try {
   if (typeof window.LocomotiveScroll === 'function') {
     window.__locoScroll = new window.LocomotiveScroll({ lenisOptions: { lerp: 0.12, duration: 1.0 } });
@@ -701,6 +724,25 @@ $('closeHealthModal').addEventListener('click', () => $('healthModal').close());
 $('btnOpenTips').addEventListener('click', () => $('tipsModal').showModal());
 $('closeTipsModal').addEventListener('click', () => $('tipsModal').close());
 $('closeRatioModal').addEventListener('click', () => $('ratioModal').close());
+$('homeIncomeCol').addEventListener('click', () => {
+  const walletIds = new Set(state.wallets.map((w) => w.id));
+  const initItems = state.wallets
+    .filter((w) => (Number(w.initialBalance) || 0) !== 0)
+    .map((w) => `• Saldo awal ${w.name}: ${formatIDR(Number(w.initialBalance) || 0)}`);
+  const incItems = state.transactions
+    .filter((t) => t.type === 'income' && (!t.walletId || walletIds.has(t.walletId)))
+    .map((t) => `• ${t.date || '-'} (${t.note || getCategoryLabel('income', t.category)}): ${formatIDR(t.amount)}`);
+  const initSum = state.wallets.reduce((a, w) => a + (Number(w.initialBalance) || 0), 0);
+  const incSum = state.transactions
+    .filter((t) => t.type === 'income' && (!t.walletId || walletIds.has(t.walletId)))
+    .reduce((a, t) => a + (Number(t.amount) || 0), 0);
+  $('rmTitle').textContent = 'Rincian Uang Masuk';
+  $('rmValue').textContent = `Total: +${formatIDR(initSum + incSum)}`;
+  $('rmTarget').textContent = 'Saldo Awal + Transaksi Masuk';
+  $('rmDesc').textContent = `Saldo Awal Dompet: ${formatIDR(initSum)} | Transaksi Masuk: ${formatIDR(incSum)}`;
+  $('rmFormula').textContent = [...initItems, ...incItems].join('\n') || 'Belum ada saldo awal atau transaksi masuk.';
+  $('ratioModal').showModal();
+});
 $('insRatiosGrid').addEventListener('click', (e) => {
   const tile = e.target.closest('[data-ratio-id]');
   if (!tile) return;
@@ -771,11 +813,19 @@ $('editBudgetForm').addEventListener('submit', (e) => {
 $('ebDelete').addEventListener('click', () => {
   const cats = getExpenseCategories();
   if (cats.length <= 1) return showToast('Minimal harus ada 1 pos.', 'error');
-  state.config.expenseCategories = cats.filter((c) => c.id !== editingBudgetId);
-  delete state.config.budgets[editingBudgetId];
-  saveState(); renderAll();
-  $('editBudgetModal').close();
-  showToast('Pos budget dihapus.', 'success');
+  const targetCat = cats.find((c) => c.id === editingBudgetId);
+  openDoubleConfirm({
+    title: 'Hapus Pos Budget',
+    message1: `Yakin ingin menghapus pos "${targetCat?.label || 'ini'}"?`,
+    confirmBtnText: 'Ya, Hapus Pos',
+    onConfirm: () => {
+      state.config.expenseCategories = getExpenseCategories().filter((c) => c.id !== editingBudgetId);
+      delete state.config.budgets[editingBudgetId];
+      saveState(); renderAll();
+      $('editBudgetModal').close();
+      showToast('Pos budget dihapus.', 'success');
+    },
+  });
 });
 
 // Receipt Photo OCR Scanner (on-demand Tesseract.js)
@@ -928,8 +978,18 @@ document.querySelectorAll('.f-pill').forEach((b) => {
 document.addEventListener('click', (e) => {
   const delTx = e.target.closest('[data-delete-id]');
   if (delTx) {
-    state.transactions = state.transactions.filter((tx) => tx.id !== delTx.dataset.deleteId);
-    saveState(); renderAll(); showToast('Transaksi dihapus.', 'success'); return;
+    const txId = delTx.dataset.deleteId;
+    const tx = state.transactions.find((t) => t.id === txId);
+    openDoubleConfirm({
+      title: 'Hapus Transaksi',
+      message1: `Yakin ingin menghapus transaksi "${tx?.note || getCategoryLabel(tx?.type, tx?.category) || 'ini'}" (${formatIDR(tx?.amount || 0)})?`,
+      confirmBtnText: 'Ya, Hapus Transaksi',
+      onConfirm: () => {
+        state.transactions = state.transactions.filter((item) => item.id !== txId);
+        saveState(); renderAll(); showToast('Transaksi dihapus.', 'success');
+      },
+    });
+    return;
   }
   const addGoal = e.target.closest('[data-add-goal]');
   if (addGoal) {
@@ -939,8 +999,18 @@ document.addEventListener('click', (e) => {
   }
   const delGoal = e.target.closest('[data-del-goal]');
   if (delGoal) {
-    state.goals = state.goals.filter((x) => x.id !== delGoal.dataset.delGoal);
-    saveState(); renderAll(); showToast('Goal dihapus.', 'success'); return;
+    const goalId = delGoal.dataset.delGoal;
+    const g = state.goals.find((x) => x.id === goalId);
+    openDoubleConfirm({
+      title: 'Hapus Goal',
+      message1: `Yakin ingin menghapus target tabungan "${g?.name || 'ini'}"?`,
+      confirmBtnText: 'Ya, Hapus Goal',
+      onConfirm: () => {
+        state.goals = state.goals.filter((x) => x.id !== goalId);
+        saveState(); renderAll(); showToast('Goal dihapus.', 'success');
+      },
+    });
+    return;
   }
   const editItemBtn = e.target.closest('[data-edit-item]');
   if (editItemBtn) {
@@ -972,15 +1042,38 @@ document.addEventListener('click', (e) => {
     const cats = getExpenseCategories();
     if (cats.length <= 1) return showToast('Minimal harus ada 1 pos.', 'error');
     const id = delCat.dataset.delCat;
-    state.config.expenseCategories = cats.filter((c) => c.id !== id);
-    delete state.config.budgets[id];
-    saveState(); renderAll(); showToast('Pos dihapus.', 'success'); return;
+    const targetCat = cats.find((c) => c.id === id);
+    openDoubleConfirm({
+      title: 'Hapus Pos Budget',
+      message1: `Yakin ingin menghapus pos "${targetCat?.label || 'ini'}"?`,
+      confirmBtnText: 'Ya, Hapus Pos',
+      onConfirm: () => {
+        state.config.expenseCategories = getExpenseCategories().filter((c) => c.id !== id);
+        delete state.config.budgets[id];
+        saveState(); renderAll(); showToast('Pos dihapus.', 'success');
+      },
+    });
+    return;
+  }
+  const editWalletBtn = e.target.closest('[data-edit-wallet]');
+  if (editWalletBtn) {
+    openEditWalletModal(editWalletBtn.dataset.editWallet);
+    return;
   }
   const delWallet = e.target.closest('[data-del-wallet]');
   if (delWallet) {
     if (state.wallets.length <= 1) return showToast('Minimal harus ada 1 dompet.', 'error');
-    state.wallets = state.wallets.filter((w) => w.id !== delWallet.dataset.delWallet);
-    saveState(); populateWalletSelects(); renderAll(); showToast('Akun dihapus.', 'success');
+    const walletId = delWallet.dataset.delWallet;
+    const target = state.wallets.find((w) => w.id === walletId);
+    openDoubleConfirm({
+      title: 'Hapus Dompet',
+      message1: `Yakin ingin menghapus dompet "${target?.name || 'ini'}"?`,
+      confirmBtnText: 'Ya, Hapus Dompet',
+      onConfirm: () => {
+        state.wallets = state.wallets.filter((w) => w.id !== walletId);
+        saveState(); populateWalletSelects(); renderAll(); showToast('Akun dihapus.', 'success');
+      },
+    });
   }
 });
 
@@ -1083,16 +1176,105 @@ $('btnBackupJSON').addEventListener('click', () => {
 });
 
 $('btnResetSample').addEventListener('click', () => {
-  state.transactions = buildSampleTransactions();
-  state.config = structuredClone(DEFAULT_CONFIG);
-  state.wallets = structuredClone(DEFAULT_WALLETS);
-  state.goals = structuredClone(DEFAULT_GOALS);
-  saveState(); populateWalletSelects(); renderAll(); showToast('Data contoh dimuat.', 'success');
+  openDoubleConfirm({
+    title: 'Muat Data Contoh',
+    message1: 'Semua transaksi, goal, dan pengaturan saat ini akan diganti dengan data contoh.',
+    confirmWord: 'RESET',
+    confirmBtnText: 'Ya, Muat Contoh',
+    onConfirm: () => {
+      state.transactions = buildSampleTransactions();
+      state.config = structuredClone(DEFAULT_CONFIG);
+      state.wallets = structuredClone(DEFAULT_WALLETS);
+      state.goals = structuredClone(DEFAULT_GOALS);
+      saveState(); populateWalletSelects(); renderAll(); showToast('Data contoh dimuat.', 'success');
+    },
+  });
+});
+
+let editingWalletId = null;
+function openEditWalletModal(walletId) {
+  const wallets = computeWalletBalances(state.wallets, state.transactions);
+  const w = wallets.find((item) => item.id === walletId);
+  if (!w) return;
+  editingWalletId = walletId;
+  $('ewName').value = w.name;
+  $('ewBalance').value = formatThousands(Math.round(w.balance));
+  if (!$('editWalletModal').open) $('editWalletModal').showModal();
+}
+
+$('closeEditWalletModal').addEventListener('click', () => $('editWalletModal').close());
+
+$('editWalletForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!editingWalletId) return;
+  const newName = $('ewName').value.trim();
+  if (!newName) return;
+  const desiredBalance = parseRupiahInput($('ewBalance').value);
+  const computed = computeWalletBalances(state.wallets, state.transactions);
+  const current = computed.find((w) => w.id === editingWalletId);
+  const currentBalance = current ? current.balance : 0;
+  state.wallets = state.wallets.map((w) => (
+    w.id === editingWalletId
+      ? { ...w, name: newName, initialBalance: (Number(w.initialBalance) || 0) + (desiredBalance - currentBalance) }
+      : w
+  ));
+  saveState(); populateWalletSelects(); renderAll();
+  $('editWalletModal').close();
+  showToast(`Dompet "${newName}" diperbarui.`, 'success');
+});
+
+let doubleConfirmState = { confirmWord: 'HAPUS', onConfirm: null };
+
+function openDoubleConfirm({ title, message1, confirmWord = 'HAPUS', confirmBtnText = 'Ya, Hapus', onConfirm }) {
+  doubleConfirmState = { confirmWord: String(confirmWord).toUpperCase(), onConfirm };
+  $('dcTitle').textContent = title;
+  $('dcMessage1').textContent = message1;
+  $('dcMessage2').innerHTML = `Ketik <b>${escapeHtml(doubleConfirmState.confirmWord)}</b> di bawah ini untuk konfirmasi akhir.`;
+  $('resetConfirmInput').placeholder = `Ketik ${doubleConfirmState.confirmWord}`;
+  $('resetConfirmInput').value = '';
+  $('resetFinalBtn').textContent = confirmBtnText;
+  $('resetFinalBtn').disabled = true;
+  $('resetFinalBtn').style.opacity = '0.5';
+  $('resetStep1').classList.remove('hidden');
+  $('resetStep2').classList.add('hidden');
+  if (!$('confirmResetModal').open) $('confirmResetModal').showModal();
+}
+
+$('closeConfirmResetModal').addEventListener('click', () => $('confirmResetModal').close());
+$('resetCancelBtn1').addEventListener('click', () => $('confirmResetModal').close());
+$('resetNextBtn').addEventListener('click', () => {
+  $('resetStep1').classList.add('hidden');
+  $('resetStep2').classList.remove('hidden');
+  $('resetConfirmInput').focus();
+});
+$('resetBackBtn').addEventListener('click', () => {
+  $('resetStep2').classList.add('hidden');
+  $('resetStep1').classList.remove('hidden');
+});
+$('resetConfirmInput').addEventListener('input', (e) => {
+  const ok = e.target.value.trim().toUpperCase() === doubleConfirmState.confirmWord;
+  $('resetFinalBtn').disabled = !ok;
+  $('resetFinalBtn').style.opacity = ok ? '1' : '0.5';
+});
+$('resetFinalBtn').addEventListener('click', () => {
+  if ($('resetConfirmInput').value.trim().toUpperCase() !== doubleConfirmState.confirmWord) return;
+  const cb = doubleConfirmState.onConfirm;
+  $('confirmResetModal').close();
+  if (typeof cb === 'function') cb();
 });
 
 $('btnClearData').addEventListener('click', () => {
-  state.transactions = [];
-  state.goals = [];
-  state.wallets = structuredClone(EMPTY_WALLETS);
-  saveState(); populateWalletSelects(); renderAll(); showToast('Data direset ke Rp 0.', 'warning');
+  openDoubleConfirm({
+    title: 'Konfirmasi Reset Data',
+    message1: 'Semua catatan transaksi, goal, dan saldo dompet akan dihapus menjadi Rp 0. Pastikan sudah backup jika masih diperlukan.',
+    confirmWord: 'HAPUS',
+    confirmBtnText: 'Ya, Reset Rp 0',
+    onConfirm: () => {
+      state.transactions = [];
+      state.goals = [];
+      state.wallets = structuredClone(EMPTY_WALLETS);
+      saveState(); populateWalletSelects(); renderAll();
+      showToast('Data direset ke Rp 0.', 'warning');
+    },
+  });
 });

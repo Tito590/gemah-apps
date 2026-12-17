@@ -17,7 +17,7 @@ export const CATEGORIES = {
   ],
   saving: [
     { id: 'emergency', label: 'Dana Darurat', group: 'emergency' },
-    { id: 'investment', label: 'Investasi (Reksadana/Saham/Emas)', group: 'investment' },
+    { id: 'investment', label: 'Investasi (Saham / Emas)', group: 'investment' },
     { id: 'goal', label: 'Tabungan Tujuan (Goals)', group: 'goal' },
   ],
 };
@@ -144,8 +144,9 @@ export function evaluateFinancialHealth(summary, totalEmergencyFund, config = DE
   const debtRatio = (totalDebtPayment / totalIncome) * 100;
   const needsRatio = (needsTotal / totalIncome) * 100;
   const wantsRatio = (wantsTotal / totalIncome) * 100;
-  const monthlyBaseline = Math.max(needsTotal, totalExpense * 0.6, 1);
-  const emergencyRunwayMonths = totalEmergencyFund / monthlyBaseline;
+  const hasExpenseBaseline = needsTotal > 0 || totalExpense > 0;
+  const monthlyBaseline = hasExpenseBaseline ? Math.max(needsTotal, totalExpense * 0.6) : 0;
+  const emergencyRunwayMonths = monthlyBaseline > 0 ? totalEmergencyFund / monthlyBaseline : null;
 
   const insights = [];
   let criticalFlags = 0;
@@ -179,7 +180,7 @@ export function evaluateFinancialHealth(summary, totalEmergencyFund, config = DE
   }
 
   const targetMonths = Number(config.emergencyTargetMonths) || 6;
-  if (emergencyRunwayMonths < 3) {
+  if (emergencyRunwayMonths !== null && emergencyRunwayMonths < 3) {
     warningFlags += 1;
     insights.push(`Dana darurat baru cukup ${emergencyRunwayMonths.toFixed(1)} bulan (ideal ${targetMonths} bulan).`);
   }
@@ -204,7 +205,7 @@ export function evaluateFinancialHealth(summary, totalEmergencyFund, config = DE
   if (savingRatio < targetSave) score -= Math.min(25, (targetSave - savingRatio) * 1.2);
   if (debtRatio > 30) score -= Math.min(25, (debtRatio - 30) * 1.5);
   if (wantsRatio > 30) score -= Math.min(10, wantsRatio - 30);
-  if (emergencyRunwayMonths < targetMonths) score -= Math.min(15, (targetMonths - emergencyRunwayMonths) * 2.5);
+  if (emergencyRunwayMonths !== null && emergencyRunwayMonths < targetMonths) score -= Math.min(15, (targetMonths - emergencyRunwayMonths) * 2.5);
   score = Math.max(0, Math.min(100, Math.round(score)));
 
   return {
@@ -216,7 +217,7 @@ export function evaluateFinancialHealth(summary, totalEmergencyFund, config = DE
       debtRatio: Number(debtRatio.toFixed(1)),
       needsRatio: Number(needsRatio.toFixed(1)),
       wantsRatio: Number(wantsRatio.toFixed(1)),
-      emergencyRunwayMonths: Number(emergencyRunwayMonths.toFixed(1)),
+      emergencyRunwayMonths: emergencyRunwayMonths === null ? null : Number(emergencyRunwayMonths.toFixed(1)),
     },
     insights,
   };
