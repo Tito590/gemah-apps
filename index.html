@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Gemah Apps — Personal Finance Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Login Gate -->
+  <div id="loginView" class="login-screen">
+    <div class="ft-card login-card">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">G</div>
+        <div>
+          <h1 class="login-title">Gemah Apps</h1>
+          <p class="muted-sm">Masuk untuk mengelola keuanganmu</p>
+        </div>
+      </div>
+      <form id="loginForm" class="ft-form">
+        <div class="form-row">
+          <label for="loginUser">Email / Username</label>
+          <input type="text" id="loginUser" class="ft-input" placeholder="cenditito@gmail.com" autocomplete="username" required />
+        </div>
+        <div class="form-row">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" class="ft-input" placeholder="Masukkan password" autocomplete="current-password" required />
+        </div>
+        <p id="loginError" class="login-error hidden">Username atau password salah.</p>
+        <button type="submit" class="btn btn-primary btn-full">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="ft-layout hidden" id="appLayout">
+    <!-- Desktop Left Sidebar (Hidden on Mobile) -->
+    <aside class="ft-sidebar" aria-label="Navigasi Utama">
+      <div class="side-top">
+        <div class="side-brand">
+          <div class="brand-mark" aria-hidden="true">G</div>
+          <span class="brand-name">Gemah Apps</span>
+        </div>
+        <button type="button" id="btnToggleSide" class="btn-icon-sm" title="Ciutkan Sidebar" aria-label="Toggle Sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+      </div>
+
+      <div class="side-scroll">
+        <div class="nav-group-label">CORE</div>
+        <nav class="side-nav">
+          <button type="button" class="nav-item active" data-page="overview">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            <span class="nav-label">Overview</span>
+          </button>
+          <button type="button" class="nav-item" data-page="accounts">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+            <span class="nav-label">Accounts</span>
+            <span class="nav-badge" id="navAccCount">4</span>
+          </button>
+          <button type="button" class="nav-item" data-page="reports">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+            <span class="nav-label">Health & Net worth</span>
+          </button>
+        </nav>
+
+        <div class="nav-group-label">MONEY</div>
+        <nav class="side-nav">
+          <button type="button" class="nav-item" data-page="income">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            <span class="nav-label">Income & Saving</span>
+          </button>
+          <button type="button" class="nav-item" data-page="spending">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            <span class="nav-label">Expenses</span>
+          </button>
+        </nav>
+
+        <div class="nav-group-label">PLAN</div>
+        <nav class="side-nav">
+          <button type="button" class="nav-item" data-page="budgets">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            <span class="nav-label">Budgets</span>
+          </button>
+          <button type="button" class="nav-item" data-page="goals">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
+            <span class="nav-label">Goals</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="side-bottom">
+        <button type="button" id="btnQuickTheme" class="nav-item">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span class="nav-label" id="themeLabel">Mode: Terang</span>
+        </button>
+        <button type="button" class="nav-item" data-page="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          <span class="nav-label">Settings</span>
+        </button>
+        <button type="button" id="btnLogout" class="nav-item">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="nav-label">Keluar</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Top Bar (Shown only on Mobile) -->
+    <header class="mobile-topbar">
+      <button type="button" class="mob-circle-btn" data-page="settings" aria-label="Pengaturan">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </button>
+      <div class="mob-brand-pill">Gemah Apps</div>
+      <button type="button" class="mob-circle-btn" data-page="reports" aria-label="Kesehatan Keuangan">
+        <span class="mob-dot" id="mobHealthDot"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      </button>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="ft-main">
+      <!-- Desktop Header -->
+      <header class="ft-header">
+        <div>
+          <h1 class="page-title" id="pageTitle">Selamat datang</h1>
+          <p class="page-sub" id="pageSubtitle">Ringkasan kondisi keuanganmu bulan ini</p>
+        </div>
+        <div class="header-actions">
+          <label class="sr-only" for="monthFilter">Periode Bulan</label>
+          <input type="month" id="monthFilter" class="ft-input month-input" />
+          <button type="button" id="btnAddIncomeTop" class="btn btn-secondary desktop-only">+ Add income</button>
+          <button type="button" id="btnAddExpenseTop" class="btn btn-primary desktop-only">+ Add expense</button>
+        </div>
+      </header>
+
+      <!-- PAGE 1: OVERVIEW -->
+      <main id="page-overview" class="ft-page">
+        <!-- Mobile Hero Balance (Matches Mobile Mockup) -->
+        <section class="mob-hero">
+          <div class="mob-hero-top">
+            <span class="card-label">Total balance</span>
+            <span class="status-pill healthy" id="mobHealthBadge">SEHAT</span>
+          </div>
+          <div class="mob-hero-amount mono" id="mobTotalBalance">Rp 0</div>
+          <p class="mob-hero-sub" id="mobHeroSub">Aman dipakai: Rp 0</p>
+
+          <!-- Horizontal Scrollable Account Cards (Mobile) -->
+          <div class="mob-section-head">
+            <span>Accounts</span>
+            <button type="button" class="btn-text" data-goto="accounts">See all ›</button>
+          </div>
+          <div class="mob-accounts-strip" id="mobAccountsStrip"></div>
+
+          <!-- 4 Quick Action Circles (Mobile) -->
+          <div class="mob-quick-actions">
+            <button type="button" class="mob-qa-item" data-open-modal="transfer">
+              <span class="mob-qa-circle">⇄</span>
+              <span>Transfer</span>
+            </button>
+            <button type="button" class="mob-qa-item" data-open-modal="income">
+              <span class="mob-qa-circle">+</span>
+              <span>Income</span>
+            </button>
+            <button type="button" class="mob-qa-item" data-open-modal="expense">
+              <span class="mob-qa-circle">−</span>
+              <span>Expense</span>
+            </button>
+            <button type="button" class="mob-qa-item" data-open-modal="saving">
+              <span class="mob-qa-circle">Rp</span>
+              <span>Saving</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4 KPI Strip (Desktop 4-col, Mobile 2x2) -->
+        <section class="kpi-strip">
+          <article class="ft-card kpi-card desktop-only-card">
+            <div class="card-top-row">
+              <span class="card-label">Total balance</span>
+              <span class="status-pill healthy" id="ovHealthBadge">SEHAT</span>
+            </div>
+            <div class="kpi-big mono" id="ovTotalBalance">Rp 0</div>
+            <span class="card-hint" id="ovAccountsCount">4 dompet • Skor 90/100</span>
+          </article>
+
+          <article class="ft-card kpi-card">
+            <div class="card-top-row">
+              <span class="card-label">Income this month</span>
+            </div>
+            <div class="kpi-big mono text-emerald" id="ovIncome">Rp 0</div>
+            <span class="card-hint" id="ovIncomeSub">Tetap & tambahan</span>
+          </article>
+
+          <article class="ft-card kpi-card">
+            <div class="card-top-row">
+              <span class="card-label">Spending this month</span>
+            </div>
+            <div class="kpi-big mono text-rose" id="ovSpending">Rp 0</div>
+            <span class="card-hint" id="ovSpendingSub">Total pengeluaran</span>
+          </article>
+
+          <article class="ft-card kpi-card">
+            <div class="card-top-row">
+              <span class="card-label">Saved this month</span>
+              <span class="mono muted-sm" id="ovSavingPct">0%</span>
+            </div>
+            <div class="kpi-big mono text-indigo" id="ovSaved">Rp 0</div>
+            <span class="card-hint" id="ovSafeHint">Aman dipakai: Rp 0</span>
+          </article>
+        </section>
+
+        <!-- Desktop Row 2: Accounts (left) + Income & Spending Chart (right) -->
+        <section class="bento-two">
+          <article class="ft-card desktop-only-card">
+            <div class="card-head">
+              <div>
+                <h2>Accounts</h2>
+                <span class="muted-sm" id="ovAccTotalHint">4 accounts</span>
+              </div>
+              <div class="head-btns">
+                <button type="button" class="btn btn-secondary btn-sm" data-open-modal="transfer">⇄ Transfer</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="accounts">All</button>
+              </div>
+            </div>
+            <div class="multi-bar" id="ovAccountsBar"></div>
+            <div class="accounts-mini-list" id="ovAccountsList"></div>
+          </article>
+
+          <article class="ft-card">
+            <div class="card-head">
+              <div>
+                <h2>Income and spending</h2>
+                <span class="muted-sm">Last 6 months</span>
+              </div>
+              <div class="chart-legend" aria-label="Legenda Grafik">
+                <span><i class="dot dot-inc"></i>Income</span>
+                <span><i class="dot dot-exp"></i>Spending</span>
+                <span><i class="line-ind"></i>Saved</span>
+              </div>
+            </div>
+            <div class="chart-svg-wrap" id="overviewChart"></div>
+            <div class="chart-stats">
+              <div><span class="muted-sm">Income, 6 months</span><strong class="mono" id="stIncome">Rp 0</strong></div>
+              <div><span class="muted-sm">Spending</span><strong class="mono" id="stSpending">Rp 0</strong></div>
+              <div><span class="muted-sm" id="stSavedLabel">Saved 0%</span><strong class="mono text-emerald" id="stSaved">Rp 0</strong></div>
+              <div><span class="muted-sm">Best month</span><strong id="stBestMonth">-</strong></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Row 3: Left (This Month Plan, Income Goal, Goals) + Right (Recent Activity, Budgets) -->
+        <section class="bento-two-split">
+          <div class="col-stack">
+            <article class="ft-card">
+              <div class="card-head">
+                <div>
+                  <h2>This month</h2>
+                  <span class="muted-sm">Ringkasan arus kas & target saving</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="income">Detail</button>
+              </div>
+              <div class="month-2x2">
+                <div class="mini-tile">
+                  <span class="muted-sm">Now</span>
+                  <strong class="mono" id="tmNow">Rp 0</strong>
+                </div>
+                <div class="mini-tile">
+                  <span class="muted-sm">Wajib Saving</span>
+                  <strong class="mono text-indigo" id="tmSavingTarget">Rp 0</strong>
+                </div>
+                <div class="mini-tile">
+                  <span class="muted-sm">Total Keluar</span>
+                  <strong class="mono text-rose" id="tmOut">Rp 0</strong>
+                </div>
+                <div class="mini-tile highlight">
+                  <span class="muted-sm">Safe-to-Spend</span>
+                  <strong class="mono" id="tmSafe">Rp 0</strong>
+                </div>
+              </div>
+            </article>
+
+            <article class="ft-card">
+              <div class="card-head">
+                <h2>Income & Saving goal</h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="income">Atur</button>
+              </div>
+              <div class="goal-top">
+                <strong class="mono" id="ovGoalSaved">Rp 0</strong>
+                <span class="muted-sm" id="ovGoalTarget">Target Rp 0</span>
+              </div>
+              <div class="progress-track" style="margin-top:8px;">
+                <div class="progress-fill ok" id="ovSavingBar" style="width:0%"></div>
+              </div>
+            </article>
+
+            <article class="ft-card">
+              <div class="card-head">
+                <h2>Goals</h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="goals">All</button>
+              </div>
+              <div class="mini-goals-list" id="ovGoalsList"></div>
+            </article>
+          </div>
+
+          <div class="col-stack">
+            <article class="ft-card">
+              <div class="card-head">
+                <h2>Recent activity</h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="spending">Semua</button>
+              </div>
+              <div class="recent-activity-list" id="ovRecentList"></div>
+            </article>
+
+            <article class="ft-card">
+              <div class="card-head">
+                <h2>Budgets this month</h2>
+                <button type="button" class="btn btn-secondary btn-sm" data-goto="budgets">All</button>
+              </div>
+              <div class="mini-budget-list" id="ovBudgetsList"></div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- PAGE 2: INCOME & SAVING -->
+      <section id="page-income" class="ft-page hidden">
+        <div class="bento-two">
+          <article class="ft-card">
+            <div class="card-head"><h2>Panduan Saving</h2></div>
+            <div class="guide-list">
+              <div class="guide-row"><span>Total Pemasukan</span><strong class="mono text-emerald" id="incTotal">Rp 0</strong></div>
+              <div class="guide-row"><span>Wajib Disaving (<span id="incTargetPct">20</span>%)</span><strong class="mono text-indigo" id="incRecommended">Rp 0</strong></div>
+              <div class="guide-row"><span>Sudah Disaving</span><strong class="mono" id="incSaved">Rp 0</strong></div>
+              <div class="guide-row"><span>Kekurangan Saving</span><strong class="mono text-amber" id="incGap">Rp 0</strong></div>
+            </div>
+            <button type="button" id="btnQuickSaveGap" class="btn btn-primary btn-full hidden">Sisihkan Kekurangan Sekarang</button>
+          </article>
+
+          <article class="ft-card">
+            <div class="card-head"><h2>Catat Pemasukan / Saving</h2></div>
+            <form id="incomeForm" class="ft-form">
+              <div class="seg-tabs">
+                <button type="button" class="seg-btn active" data-inc-type="income">Pemasukan</button>
+                <button type="button" class="seg-btn" data-inc-type="saving">Set Aside (Saving)</button>
+              </div>
+              <div class="form-row">
+                <label for="incAmount">Nominal (Rp)</label>
+                <input type="text" inputmode="numeric" id="incAmount" class="ft-input mono rupiah-input" placeholder="5.000.000" required />
+              </div>
+              <div class="form-split">
+                <div class="form-row"><label for="incCategory">Kategori</label><select id="incCategory" class="ft-input"></select></div>
+                <div class="form-row"><label for="incWallet" id="incWalletLabel">Dompet</label><select id="incWallet" class="ft-input"></select></div>
+              </div>
+              <div class="form-split">
+                <div class="form-row hidden" id="incTargetRow"><label for="incTargetWallet">Simpan ke</label><select id="incTargetWallet" class="ft-input"></select></div>
+                <div class="form-row"><label for="incDate">Tanggal</label><input type="date" id="incDate" class="ft-input" required /></div>
+                <div class="form-row"><label for="incNote">Catatan</label><input type="text" id="incNote" class="ft-input" placeholder="Gaji / Dana Darurat" maxlength="80" /></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Simpan</button>
+            </form>
+          </article>
+        </div>
+
+        <article class="ft-card">
+          <div class="card-head"><h2>Riwayat Pemasukan & Saving</h2></div>
+          <div id="incHistoryList" class="tx-responsive-list"></div>
+        </article>
+      </section>
+
+      <!-- PAGE 3: EXPENSES & TRANSACTIONS -->
+      <section id="page-spending" class="ft-page hidden">
+        <div class="bento-two">
+          <article class="ft-card">
+            <div class="card-head"><h2>Catat Pengeluaran</h2></div>
+            <form id="expenseForm" class="ft-form">
+              <div class="form-row">
+                <label for="expAmount">Nominal (Rp)</label>
+                <input type="text" inputmode="numeric" id="expAmount" class="ft-input mono rupiah-input" placeholder="45.000" required />
+              </div>
+              <div class="form-split">
+                <div class="form-row"><label for="expCategory">Pos Pengeluaran</label><select id="expCategory" class="ft-input"></select></div>
+                <div class="form-row"><label for="expWallet">Bayar dari</label><select id="expWallet" class="ft-input"></select></div>
+              </div>
+              <div class="form-split">
+                <div class="form-row"><label for="expDate">Tanggal</label><input type="date" id="expDate" class="ft-input" required /></div>
+                <div class="form-row"><label for="expNote">Catatan</label><input type="text" id="expNote" class="ft-input" placeholder="Makan siang, bensin, kopi" maxlength="80" /></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Catat Pengeluaran</button>
+            </form>
+          </article>
+
+          <article class="ft-card">
+            <div class="card-head">
+              <h2>History</h2>
+              <div class="filter-group">
+                <button type="button" class="filter-pill active" data-filter="all">Semua</button>
+                <button type="button" class="filter-pill" data-filter="expense">Keluar</button>
+                <button type="button" class="filter-pill" data-filter="income">Masuk</button>
+                <button type="button" class="filter-pill" data-filter="saving">Saving</button>
+              </div>
+            </div>
+            <div id="allHistoryList" class="tx-responsive-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- PAGE 4: BUDGETS -->
+      <section id="page-budgets" class="ft-page hidden">
+        <div class="bento-two">
+          <article class="ft-card">
+            <div class="card-head">
+              <h2>Budgets this month</h2>
+              <span class="mono muted-sm" id="spTotalExpense">Total: Rp 0</span>
+            </div>
+            <div class="budget-list" id="spBudgetList"></div>
+          </article>
+
+          <div class="col-stack">
+            <article class="ft-card">
+              <div class="card-head"><h2>Tambah Kategori Budget</h2></div>
+              <form id="addCategoryForm" class="ft-form">
+                <div class="form-row">
+                  <label for="newCatLabel">Nama Kategori</label>
+                  <input type="text" id="newCatLabel" class="ft-input" placeholder="Misal: Kesehatan / Peliharaan" required maxlength="35" />
+                </div>
+                <div class="form-split">
+                  <div class="form-row">
+                    <label for="newCatGroup">Kelompok</label>
+                    <select id="newCatGroup" class="ft-input">
+                      <option value="needs">Needs (Wajib)</option>
+                      <option value="wants">Wants (Gaya Hidup)</option>
+                      <option value="social">Sosial / Sedekah</option>
+                      <option value="sinking">Sinking Fund</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <label for="newCatLimit">Batas Budget (Rp)</label>
+                    <input type="text" inputmode="numeric" id="newCatLimit" class="ft-input mono rupiah-input" placeholder="500.000" required />
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-full">+ Tambah Kategori</button>
+              </form>
+            </article>
+
+            <article class="ft-card">
+              <div class="card-head"><h2>Atur Batas & Hapus Kategori</h2></div>
+              <form id="budgetPageForm" class="ft-form">
+                <div id="budgetPageInputs" class="budget-edit-list"></div>
+                <button type="submit" class="btn btn-primary btn-full">Simpan Batas Budget</button>
+              </form>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 5: ACCOUNTS & TRANSFERS -->
+      <section id="page-accounts" class="ft-page hidden">
+        <article class="ft-card">
+          <div class="card-head">
+            <h2>Accounts</h2>
+            <span class="mono muted-sm" id="accTotalBalance">Total: Rp 0</span>
+          </div>
+          <div class="accounts-grid" id="accGrid"></div>
+        </article>
+
+        <div class="bento-two">
+          <article class="ft-card">
+            <div class="card-head"><h2>Tambah Akun / Dompet</h2></div>
+            <form id="accountForm" class="ft-form">
+              <div class="form-split">
+                <div class="form-row">
+                  <label for="accName">Nama Akun</label>
+                  <input type="text" id="accName" class="ft-input" placeholder="Misal: BCA / SeaBank / GoPay" required maxlength="30" />
+                </div>
+                <div class="form-row">
+                  <label for="accInit">Saldo Awal (Rp)</label>
+                  <input type="text" inputmode="numeric" id="accInit" class="ft-input mono rupiah-input" placeholder="0" />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Tambah Akun</button>
+            </form>
+          </article>
+
+          <article class="ft-card">
+            <div class="card-head"><h2>Transfers</h2></div>
+            <form id="transferForm" class="transfer-inline">
+              <input type="text" inputmode="numeric" id="trfAmount" class="ft-input mono rupiah-input" placeholder="Nominal Rp" required />
+              <select id="trfFrom" class="ft-input" aria-label="Dari"></select>
+              <span>→</span>
+              <select id="trfTo" class="ft-input" aria-label="Ke"></select>
+              <button type="submit" class="btn btn-primary">Transfer</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <!-- PAGE 6: GOALS -->
+      <section id="page-goals" class="ft-page hidden">
+        <div class="bento-two">
+          <article class="ft-card">
+            <div class="card-head"><h2>Goals</h2></div>
+            <div class="goals-list" id="goalsList"></div>
+          </article>
+          <article class="ft-card">
+            <div class="card-head"><h2>Tambah Goal Baru</h2></div>
+            <form id="goalForm" class="ft-form">
+              <div class="form-row"><label for="goalName">Nama Tujuan</label><input type="text" id="goalName" class="ft-input" placeholder="DP Rumah / Dana Nikah" required maxlength="50" /></div>
+              <div class="form-row"><label for="goalTarget">Target Dana (Rp)</label><input type="text" inputmode="numeric" id="goalTarget" class="ft-input mono rupiah-input" placeholder="25.000.000" required /></div>
+              <div class="form-row"><label for="goalSaved">Sudah Terkumpul (Rp)</label><input type="text" inputmode="numeric" id="goalSaved" class="ft-input mono rupiah-input" placeholder="0" /></div>
+              <button type="submit" class="btn btn-primary btn-full">Buat Goal</button>
+            </form>
+          </article>
+        </div>
+      </section>
+
+      <!-- PAGE 7: HEALTH & REPORTS -->
+      <section id="page-reports" class="ft-page hidden">
+        <article class="ft-card">
+          <div class="card-head">
+            <div>
+              <h2>Financial Health & Insights</h2>
+              <p class="muted-sm">Evaluasi rasio kesehatan keuangan bulan ini</p>
+            </div>
+            <span class="status-pill healthy" id="repHealthBadge">SEHAT • 90/100</span>
+          </div>
+          <div class="ratios-grid" id="repRatiosGrid"></div>
+          <div class="insights-box" id="repInsightsBox"></div>
+        </article>
+
+        <article class="ft-card">
+          <div class="card-head"><h2>Export & Backup</h2></div>
+          <div class="export-actions">
+            <button type="button" id="btnExportCSV" class="btn btn-secondary">Export CSV</button>
+            <button type="button" id="btnBackupJSON" class="btn btn-secondary">Backup JSON</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- PAGE 8: SETTINGS -->
+      <section id="page-settings" class="ft-page hidden">
+        <div class="bento-two">
+          <article class="ft-card">
+            <div class="card-head"><h2>Appearance & Targets</h2></div>
+            <form id="settingsForm" class="ft-form">
+              <div class="form-split">
+                <div class="form-row">
+                  <label for="cfgTheme">Tema Tampilan</label>
+                  <select id="cfgTheme" class="ft-input">
+                    <option value="light">Terang (Light)</option>
+                    <option value="dark">Gelap (Dark)</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="cfgSavingPct">Target Saving (%)</label>
+                  <input type="number" id="cfgSavingPct" class="ft-input mono" min="5" max="80" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <label for="cfgEmergencyMonths">Target Dana Darurat (Bulan)</label>
+                <input type="number" id="cfgEmergencyMonths" class="ft-input mono" min="1" max="24" required />
+              </div>
+              <h3 class="sub-h3">Batas Budget per Pos (Rp)</h3>
+              <div id="budgetInputs" class="budget-inputs-grid"></div>
+              <button type="submit" class="btn btn-primary btn-full">Simpan Pengaturan</button>
+            </form>
+          </article>
+
+          <article class="ft-card">
+            <div class="card-head"><h2>Google Sheets Database</h2></div>
+            <p class="muted-sm" style="margin-bottom:10px;">Tempel URL Web App dari <code>google-apps-script.gs</code> untuk sinkronisasi otomatis ke Google Sheets.</p>
+            <div class="ft-form" style="margin-bottom:16px;">
+              <div class="form-row">
+                <label for="gsUrl">URL Web App Apps Script</label>
+                <input type="url" id="gsUrl" class="ft-input" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="form-row">
+                <label for="gsToken">Secret Token</label>
+                <input type="text" id="gsToken" class="ft-input" placeholder="aura-secret-2026" />
+              </div>
+              <div class="export-actions">
+                <button type="button" id="btnGsPull" class="btn btn-primary btn-sm">Simpan & Tarik dari GSheet</button>
+                <button type="button" id="btnGsPush" class="btn btn-secondary btn-sm">Kirim Data ke GSheet</button>
+              </div>
+              <span class="muted-sm" id="gsStatus">Status: Belum terhubung (hanya lokal)</span>
+            </div>
+
+            <div class="card-head"><h2>Your data</h2></div>
+            <p class="muted-sm">Cadangan data lokal atau reset ke data contoh.</p>
+            <div class="data-actions">
+              <button type="button" id="btnResetSample" class="btn btn-secondary btn-full">Muat Data Contoh</button>
+              <button type="button" id="btnClearData" class="btn btn-danger btn-full">Hapus Semua Data</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- Mobile Bottom Floating Pill Nav + FAB (Matches Mobile Mockup) -->
+    <div class="mobile-bottom-bar">
+      <nav class="mob-pill-nav" aria-label="Navigasi Mobile">
+        <button type="button" class="mob-nav-btn active" data-page="overview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="mob-nav-btn" data-page="spending">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          <span>Transactions</span>
+        </button>
+        <button type="button" class="mob-nav-btn" data-page="budgets">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          <span>Budgets</span>
+        </button>
+      </nav>
+      <button type="button" id="btnMobFab" class="mob-fab" aria-label="Catat Transaksi">+</button>
+    </div>
+  </div>
+
+  <!-- Quick Add Transaction Modal -->
+  <dialog id="addModal" class="ft-modal">
+    <div class="modal-head">
+      <h3>Catat Transaksi Cepat</h3>
+      <button type="button" id="closeAddModal" class="btn-icon-sm" aria-label="Tutup">✕</button>
+    </div>
+    <form id="quickAddForm" class="ft-form modal-body">
+      <div class="seg-tabs four-tabs">
+        <button type="button" class="seg-btn active" data-qtype="expense">Keluar</button>
+        <button type="button" class="seg-btn" data-qtype="income">Masuk</button>
+        <button type="button" class="seg-btn" data-qtype="saving">Saving</button>
+        <button type="button" class="seg-btn" data-qtype="transfer">Transfer</button>
+      </div>
+      <div class="form-row">
+        <label for="qAmount">Nominal (Rp)</label>
+        <input type="text" inputmode="numeric" id="qAmount" class="ft-input mono rupiah-input" placeholder="50.000" required />
+      </div>
+      <div class="form-row" id="qCatRow">
+        <label for="qCategory">Kategori</label>
+        <select id="qCategory" class="ft-input"></select>
+      </div>
+      <div class="form-split">
+        <div class="form-row"><label for="qWallet" id="qWalletLabel">Dompet</label><select id="qWallet" class="ft-input"></select></div>
+        <div class="form-row hidden" id="qTargetRow"><label for="qTargetWallet">Ke Dompet</label><select id="qTargetWallet" class="ft-input"></select></div>
+        <div class="form-row"><label for="qDate">Tanggal</label><input type="date" id="qDate" class="ft-input" required /></div>
+      </div>
+      <div class="form-row"><label for="qNote">Catatan</label><input type="text" id="qNote" class="ft-input" placeholder="Keterangan singkat" maxlength="80" /></div>
+      <button type="submit" class="btn btn-primary btn-full">Simpan Transaksi</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

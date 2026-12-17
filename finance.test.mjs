@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  calculateSummary,
+  evaluateFinancialHealth,
+  computeWalletBalances,
+  computeCategoryBudgets,
+  computeMonthlySeries,
+  DEFAULT_CONFIG,
+  DEFAULT_WALLETS,
+} from './finance.js';
+
+test('calculateSummary computes income, expense, saving recommendation, and safeToSpend', () => {
+  const txs = [
+    { type: 'income', category: 'salary', amount: 10000000, walletId: 'bank_main' },
+    { type: 'expense', category: 'food', amount: 2000000, walletId: 'ewallet' },
+    { type: 'expense', category: 'debt', amount: 1500000, walletId: 'bank_main' },
+    { type: 'expense', category: 'lifestyle', amount: 1000000, walletId: 'ewallet' },
+    { type: 'saving', category: 'emergency', amount: 2000000, walletId: 'bank_main', targetWalletId: 'bank_save' },
+  ];
+  const s = calculateSummary(txs, DEFAULT_CONFIG);
+  assert.equal(s.totalIncome, 10000000);
+  assert.equal(s.totalExpense, 4500000);
+  assert.equal(s.totalSaving, 2000000);
+  assert.equal(s.recommendedSaving, 2000000);
+  assert.equal(s.savingGap, 0);
+  assert.equal(s.cashflow, 3500000);
+  assert.equal(s.safeToSpend, 3500000);
+});
+
+test('evaluateFinancialHealth flags SEHAT when ratios and emergency fund are healthy', () => {
+  const summary = {
+    totalIncome: 10000000,
+    totalExpense: 5000000,
+    needsTotal: 3500000,
+    wantsTotal: 1500000,
+    totalDebtPayment: 1000000,
+    totalSaving: 2500000,
+    savingGap: 0,
+    cashflow: 2500000,
+  };
+  const health = evaluateFinancialHealth(summary, 25000000, DEFAULT_CONFIG);
+  assert.equal(health.status, 'SEHAT');
+  assert.equal(health.level, 'healthy');
+  assert.ok(health.score >= 90);
+});
+
+test('evaluateFinancialHealth flags KRITIS on negative cashflow or zero saving', () => {
+  const summary = {
+    totalIncome: 5000000,
+    totalExpense: 5500000,
+    needsTotal: 3500000,
+    wantsTotal: 2000000,
+    totalDebtPayment: 2000000,
+    totalSaving: 0,
+    savingGap: 1000000,
+    cashflow: -500000,
+  };
+  const health = evaluateFinancialHealth(summary, 1000000, DEFAULT_CONFIG);
+  assert.equal(health.status, 'KRITIS');
+  assert.equal(health.level, 'critical');
+});
+
+test('computeWalletBalances moves saving from source wallet to target wallet', () => {
+  const txs = [
+    { type: 'income', category: 'salary', amount: 5000000, walletId: 'bank_main' },
+    { type: 'saving', category: 'emergency', amount: 1000000, walletId: 'bank_main', targetWalletId: 'bank_save' },
+  ];
+  const wallets = computeWalletBalances(DEFAULT_WALLETS, txs);
+  const main = wallets.find((w) => w.id === 'bank_main');
+  const save = wallets.find((w) => w.id === 'bank_save');
+  assert.equal(main.balance, 8500000);
+  assert.equal(save.balance, 19000000);
+});
+
+test('computeCategoryBudgets marks >=80% warning and >100% over', () => {
+  const txs = [
+    { type: 'expense', category: 'food', amount: 1700000 },
+    { type: 'expense', category: 'lifestyle', amount: 1200000 },
+  ];
+  const budgets = computeCategoryBudgets(txs, DEFAULT_CONFIG.budgets);
+  const food = budgets.find((b) => b.id === 'food');
+  const lifestyle = budgets.find((b) => b.id === 'lifestyle');
+  assert.equal(food.state, 'warning');
+  assert.equal(lifestyle.state, 'over');
+});
+
+test('computeMonthlySeries returns 6 ordered months ending at target month', () => {
+  const txs = [
+    { date: '2026-10-05', type: 'income', amount: 8000000 },
+    { date: '2026-10-10', type: 'expense', amount: 4000000 },
+    { date: '2026-12-01', type: 'income', amount: 9000000 },
+    { date: '2026-12-03', type: 'saving', amount: 2500000 },
+  ];
+  const series = computeMonthlySeries(txs, '2026-12', 6);
+  assert.equal(series.length, 6);
+  assert.equal(series[0].key, '2026-07');
+  assert.equal(series[3].income, 8000000);
+  assert.equal(series[3].spending, 4000000);
+  assert.equal(series[5].key, '2026-12');
+  assert.equal(series[5].saved, 2500000);
+});
+
+test('computeCategoryBudgets supports custom expenseCategories', () => {
+  const customCats = [{ id: 'pet', label: 'Peliharaan', group: 'wants' }];
+  const txs = [{ type: 'expense', category: 'pet', amount: 300000 }];
+  const res = computeCategoryBudgets(txs, { pet: 500000 }, customCats);
+  assert.equal(res.length, 1);
+  assert.equal(res[0].label, 'Peliharaan');
+  assert.equal(res[0].pct, 60);
+});
