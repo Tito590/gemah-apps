@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gemah-apps-cache-v9';
+const CACHE_NAME = 'gemah-apps-cache-v11';
 const CORE_ASSETS = [
   './',
   './index.html',

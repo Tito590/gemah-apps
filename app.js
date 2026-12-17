@@ -25,7 +25,7 @@ const EMPTY_WALLETS = DEFAULT_WALLETS.map((w) => ({ ...w, initialBalance: 0 }));
 
 const GROUP_OPTIONS = [
   { id: 'debt', label: 'Cicilan / Utang' },
-  { id: 'needs', label: 'Wajib (Needs)' },
+  { id: 'needs', label: 'Fix Cost (Rutin Bulanan)' },
   { id: 'wants', label: 'Gaya Hidup' },
   { id: 'social', label: 'Sosial / Arisan' },
   { id: 'sinking', label: 'Sinking Fund' },
@@ -161,6 +161,12 @@ setInterval(() => {
 
 function getExpenseCategories() {
   return state.config.expenseCategories?.length ? state.config.expenseCategories : CATEGORIES.expense;
+}
+
+function isCicilanItem(item) {
+  if (item?.isDebt || item?.group === 'debt') return true;
+  const lbl = String(item?.label || '').toLowerCase();
+  return /cicilan|kredit|kartu kredit|koperasi|pinjaman|kpr|angsuran/.test(lbl);
 }
 
 function getCategoryLabel(type, categoryId) {
@@ -434,14 +440,17 @@ function renderAll() {
 
   // Home Charts & Sections
   $('homeTrendChart').innerHTML = renderTrendLineSvg(series);
-  $('homeCatCards').innerHTML = budgets.slice(0, 4).map((b) => `
-    <div class="cat-mini-card">
-      <div class="cat-mini-name">${escapeHtml(b.label)}</div>
-      <div class="cat-mini-val mono">${formatIDR(b.spent)}</div>
-      <div class="progress-track"><div class="progress-fill ${b.state}" style="width:${Math.min(100, b.pct)}%"></div></div>
-      <div class="cat-mini-meta"><span>${b.pct}%</span><span>dari ${formatIDR(b.limit)}</span></div>
-    </div>
-  `).join('');
+  $('homeCatCards').innerHTML = budgets.slice(0, 4).map((b) => {
+    const isCicilan = isCicilanItem(b);
+    return `
+      <div class="cat-mini-card">
+        <div class="cat-mini-name">${escapeHtml(b.label)}</div>
+        <div class="cat-mini-val mono">${formatIDR(b.spent)}</div>
+        ${isCicilan ? `<div class="progress-track"><div class="progress-fill ${b.state}" style="width:${Math.min(100, b.pct)}%"></div></div>` : ''}
+        <div class="cat-mini-meta"><span>${isCicilan ? `${b.pct}%` : 'Fix Cost'}</span><span>dari ${formatIDR(b.limit)}</span></div>
+      </div>
+    `;
+  }).join('');
 
   $('homeWalletsStrip').innerHTML = wallets.map((w) => `
     <div class="wallet-pill-card${w.balance < 0 ? ' negative' : ''}">
@@ -538,10 +547,12 @@ function renderAll() {
   const filteredHist = sortedMonth.filter((t) => historyFilter === 'all' || t.type === historyFilter);
   $('insHistoryList').innerHTML = renderTxItems(filteredHist, true);
 
-  // Budget Tab (Numbered Wajib & Cicilan)
+  // Budget Tab (Separated: Tanggungan Cicilan vs Tanggungan Fix Cost)
   const paidMap = state.config.paidByMonth?.[monthKey] || {};
   $('budTotalTop').textContent = `Terpakai: ${formatIDR(summary.totalExpense)}`;
-  $('budNumberedList').innerHTML = budgets.map((b, idx) => {
+  const cicilanItems = budgets.filter((b) => isCicilanItem(b));
+  const fixCostItems = budgets.filter((b) => !isCicilanItem(b));
+  const renderBudgetRow = (b, idx, withPct) => {
     const isPaid = Boolean(paidMap[b.id]);
     return `
       <div class="budget-numbered-item${isPaid ? ' paid' : ''}">
@@ -555,12 +566,23 @@ function renderAll() {
         </div>
         <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--text-secondary);">
           <span class="mono">Terpakai: ${formatIDR(b.spent)}</span>
-          <span class="mono">Budget: <strong>${formatIDR(b.limit)}</strong> (${b.pct}%)</span>
+          <span class="mono">Budget: <strong>${formatIDR(b.limit)}</strong>${withPct ? ` (${b.pct}%)` : ''}</span>
         </div>
-        <div class="progress-track"><div class="progress-fill ${b.state}" style="width:${Math.min(100, b.pct)}%"></div></div>
+        ${withPct ? `<div class="progress-track"><div class="progress-fill ${b.state}" style="width:${Math.min(100, b.pct)}%"></div></div>` : ''}
       </div>
     `;
-  }).join('');
+  };
+  const cicilanTotal = cicilanItems.reduce((a, b) => a + b.limit, 0);
+  const fixTotal = fixCostItems.reduce((a, b) => a + b.limit, 0);
+  const cicilanHtml = cicilanItems.length
+    ? `<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 6px;"><strong style="font-size:0.82rem;color:var(--coral);">Tanggungan Cicilan (Dengan %)</strong><span class="m-muted mono">${formatIDR(cicilanTotal)}</span></div>`
+      + cicilanItems.map((b, i) => renderBudgetRow(b, i, true)).join('')
+    : '';
+  const fixHtml = fixCostItems.length
+    ? `<div style="display:flex;justify-content:space-between;align-items:center;margin:${cicilanItems.length ? '14px' : '4px'} 0 6px;"><strong style="font-size:0.82rem;color:var(--text-primary);">Tanggungan Fix Cost (Rutin Bulanan)</strong><span class="m-muted mono">${formatIDR(fixTotal)}</span></div>`
+      + fixCostItems.map((b, i) => renderBudgetRow(b, i, false)).join('')
+    : '';
+  $('budNumberedList').innerHTML = cicilanHtml + fixHtml;
 
   const totBud = budgets.reduce((a, b) => a + b.limit, 0);
   const totPaid = budgets.filter((b) => paidMap[b.id]).reduce((a, b) => a + b.limit, 0);
