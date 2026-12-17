@@ -409,7 +409,7 @@ function renderAll() {
 
   // Home Hero (Human-friendly greeting & status copy)
   $('heroGreeting').textContent = 'Hallo Cendidi';
-  $('homeSafeSpend').textContent = formatIDR(summary.safeToSpend);
+  $('homeSafeSpend').textContent = formatIDR(netBalance);
   const moodSub = health.level === 'healthy'
     ? 'Keuangan sehat, tabungan aman'
     : health.level === 'critical'
@@ -417,7 +417,7 @@ function renderAll() {
     : summary.totalIncome <= 0
     ? 'Belum ada pemasukan tercatat bulan ini'
     : 'Cashflow aman, tinggal sisihkan tabungan';
-  $('homeHeroSub').textContent = `Saldo semua dompet ${formatIDR(netBalance)} • ${moodSub}`;
+  $('homeHeroSub').textContent = `Total saldo semua dompet • ${moodSub}`;
   const walletIds = new Set(state.wallets.map((w) => w.id));
   const totalInitialBalance = state.wallets.reduce((a, w) => a + (Number(w.initialBalance) || 0), 0);
   const allIncomeTxs = state.transactions.filter((t) => t.type === 'income' && (!t.walletId || walletIds.has(t.walletId)));
