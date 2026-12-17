@@ -300,12 +300,26 @@ function renderBarChartSvg(series) {
   return `<canvas id="${id}" class="chart-canvas" width="380" height="145"></canvas>`;
 }
 
-function drawCanvasTrend(id, series) {
+function prepareHiDpiCanvas(id, fallbackW = 380, fallbackH = 145) {
   const cv = document.getElementById(id);
-  if (!cv) return;
+  if (!cv) return null;
+  const W = cv.clientWidth || fallbackW;
+  const H = fallbackH;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr);
+  cv.height = Math.round(H * dpr);
+  cv.style.width = '100%';
+  cv.style.height = `${H}px`;
   const ctx = cv.getContext('2d');
-  const W = cv.width; const H = cv.height;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
+function drawCanvasTrend(id, series) {
+  const ready = prepareHiDpiCanvas(id, 380, 145);
+  if (!ready) return;
+  const { ctx, W, H } = ready;
   const padL = 36; const padR = 12; const padT = 14; const padB = 24;
   const pW = W - padL - padR; const pH = H - padT - padB;
   const maxV = Math.max(...series.flatMap((s) => [s.income, s.spending, s.saved]), 1000000);
@@ -341,11 +355,9 @@ function drawCanvasTrend(id, series) {
 }
 
 function drawCanvasBars(id, series) {
-  const cv = document.getElementById(id);
-  if (!cv) return;
-  const ctx = cv.getContext('2d');
-  const W = cv.width; const H = cv.height;
-  ctx.clearRect(0, 0, W, H);
+  const ready = prepareHiDpiCanvas(id, 380, 145);
+  if (!ready) return;
+  const { ctx, W, H } = ready;
   const padL = 36; const padR = 10; const padT = 12; const padB = 24;
   const pW = W - padL - padR; const pH = H - padT - padB;
   const maxV = Math.max(...series.flatMap((s) => [s.income, s.spending, s.saved]), 1000000);
