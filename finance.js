@@ -325,10 +325,10 @@ export function parseReceiptText(rawText) {
 
     let rawName = m[1].replace(/^[\d\sxX*@.-]+(?=[A-Za-z])/, '').replace(/[=:*@]+$/g, '').trim();
     const amount = Number(m[2].replace(/[.,]/g, '')) || 0;
-    if (amount <= 0 || amount > 100000000) continue;
+    if (amount <= 0 || amount > 10000000000) continue;
 
-    if (/\btotal\b/i.test(line) && !/sub\s*total/i.test(line)) {
-      detectedTotal = amount;
+    if (/\b(total|subtotal|sub\s*total)\b/i.test(line)) {
+      if (!/sub\s*total/i.test(line) || detectedTotal === 0) detectedTotal = amount;
       pendingName = '';
       continue;
     }
@@ -337,8 +337,9 @@ export function parseReceiptText(rawText) {
       continue;
     }
 
-    // If line is qty/price only (e.g. "2 x 12.500 = 25.000" or "1  25.000  25.000"), use pendingName
-    if ((rawName.length < 2 || /^[\d\sxX*.,@=+-]+$/.test(m[1])) && pendingName.length >= 2) {
+    // If line is qty/unit/price only (e.g. "4.000 Kg X 12.500" or "2 x 12.500 ="), use pendingName
+    const isQtyOnly = /^[\d\s.,xX*@=+-]+(?:kg|gr|g|pcs|box|klg|btl|ltr|l|pack|unit)?(?:\s*[xX*@=+-]\s*[\d.,]+)*$/i.test(m[1].trim());
+    if ((rawName.length < 2 || isQtyOnly) && pendingName.length >= 2) {
       rawName = pendingName;
     }
     pendingName = '';

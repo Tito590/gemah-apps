@@ -164,3 +164,22 @@ test('parseReceiptText handles multi-line minimarket items, spaced digits, and t
   assert.equal(parsed.items[2].amount, 14500);
   assert.equal(parsed.total, 41000);
 });
+
+test('parseReceiptText handles wholesale 2-line unit format and Subtotal fallback', () => {
+  const sample = `
+    TOKO ABANG
+    Beras
+    4.000 Kg X 12.500   Rp.   50.000.000
+    Minyak Goreng
+    1600 Kg X 27.500   Rp.   44.000.000
+    Subtotal   Rp.   200.000.000
+    Bayar      Rp.   200.000.000
+  `;
+  const parsed = parseReceiptText(sample);
+  assert.equal(parsed.items.length, 2);
+  assert.equal(parsed.items[0].name, 'Beras');
+  assert.equal(parsed.items[0].amount, 50000000);
+  assert.equal(parsed.items[1].name, 'Minyak Goreng');
+  assert.equal(parsed.items[1].amount, 44000000);
+  assert.equal(parsed.total, 200000000);
+});

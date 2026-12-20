@@ -1043,11 +1043,12 @@ async function scanReceiptViaGemini(file) {
   return { items: data.items, total: Number(data.total) || 0, source: 'Gemini AI' };
 }
 
-function renderReceiptItems(items, rawText = '') {
+function renderReceiptItems(items, rawText = '', geminiError = '') {
   if (!items.length) {
     const snippet = String(rawText || '').trim().slice(0, 180);
     $('receiptItemsList').innerHTML = `
       <p class="m-muted">Tidak ada baris harga terbaca. Pastikan foto struk terang, tegak, dan tulisan harga jelas.</p>
+      ${geminiError ? `<p class="m-muted" style="color:var(--rose);font-size:0.74rem;">Info Gemini: ${escapeHtml(geminiError)}</p>` : ''}
       ${snippet ? `<details style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;"><summary>Lihat teks hasil OCR</summary><pre style="white-space:pre-wrap;margin:4px 0 0;">${escapeHtml(snippet)}</pre></details>` : ''}
     `;
     $('receiptActions').classList.add('hidden');
@@ -1076,9 +1077,11 @@ $('receiptInput').addEventListener('change', async (e) => {
 
   try {
     let parsed = null;
+    let geminiError = '';
     try {
       parsed = await scanReceiptViaGemini(file);
-    } catch {
+    } catch (gErr) {
+      geminiError = gErr?.message || 'Gagal konek Gemini';
       parsed = null;
     }
     let rawText = '';
@@ -1089,7 +1092,7 @@ $('receiptInput').addEventListener('change', async (e) => {
       rawText = data.text || '';
       parsed = { ...parseReceiptText(rawText), source: 'OCR Lokal' };
     }
-    renderReceiptItems(parsed.items, rawText);
+    renderReceiptItems(parsed.items, rawText, geminiError);
     if (parsed.total > 0) {
       $('qAmount').value = formatThousands(parsed.total);
       updateSaveButtonLabel();

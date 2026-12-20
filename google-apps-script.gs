@@ -145,11 +145,12 @@ function scanReceiptWithGemini(imageBase64, mimeType) {
     return jsonResponse({ ok: false, error: 'Gambar struk kosong' });
   }
 
-  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
   const prompt = [
-    'Baca struk/nota belanja Indonesia pada gambar ini (termasuk tulisan tangan, struk minimarket, atau screenshot).',
+    'Baca struk/nota belanja Indonesia pada gambar ini (termasuk tulisan tangan, struk minimarket, grosir, atau screenshot).',
     'Ekstrak semua item belanja dan total akhirnya dalam Rupiah (angka bulat tanpa titik/koma).',
-    'Jangan masukkan baris subtotal, tunai, bayar, kembalian, atau diskon sebagai item belanja.',
+    'Jangan masukkan baris subtotal, total, tunai, bayar, kembalian, atau diskon sebagai item belanja.',
+    'Jika tidak ada baris bertuliskan Total, gunakan angka Subtotal atau Bayar sebagai total.',
     'Balas HANYA JSON valid dengan format:',
     '{"items":[{"name":"Nama Item","amount":15000}],"total":15000}',
   ].join(' ');
@@ -168,16 +169,27 @@ function scanReceiptWithGemini(imageBase64, mimeType) {
   };
 
   try {
-    const res = UrlFetchApp.fetch(endpoint, {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true,
-    });
-    const code = res.getResponseCode();
-    const raw = res.getContentText();
-    if (code < 200 || code >= 300) {
-      return jsonResponse({ ok: false, error: 'Gemini HTTP ' + code + ': ' + raw.slice(0, 180) });
+    let raw = '';
+    let lastErr = '';
+    for (let i = 0; i < models.length; i += 1) {
+      const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const res = UrlFetchApp.fetch(endpoint, {
+        method: 'post',
+        contentType: 'application/json',
+        payload: JSON.stringify(payload),
+        muteHttpExceptions: true,
+      });
+      const code = res.getResponseCode();
+      raw = res.getContentText();
+      if (code >= 200 && code < 300) {
+        lastErr = '';
+        break;
+      }
+      lastErr = 'Gemini HTTP ' + code + ' (' + models[i] + '): ' + raw.slice(0, 180);
+      if (code !== 404) break;
+    }
+    if (lastErr) {
+      return jsonResponse({ ok: false, error: lastErr });
     }
     const json = JSON.parse(raw);
     const text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0]
