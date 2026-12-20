@@ -32,11 +32,120 @@ const GROUP_OPTIONS = [
 ];
 
 const CAT_ICONS = {
-  salary: '💼', allowance: '🎁', freelance: '💻', bonus: '✨',
-  housing: '🏠', food: '🍽️', transport: '🚗', debt: '💳',
-  lifestyle: '🎬', shopping: '🛍️', social: '🤝', sinking: '🛠️',
-  emergency: '🛡️', investment: '📈', goal: '🎯',
+  salary: { type: 'image', icon: './assets/icons/pixar/salary.png', bg: 'linear-gradient(135deg,#dcfce7,#bbf7d0)' },
+  allowance: { type: 'image', icon: './assets/icons/pixar/gift.png', bg: 'linear-gradient(135deg,#fef3c7,#fde68a)' },
+  freelance: { type: 'image', icon: './assets/icons/pixar/laptop.png', bg: 'linear-gradient(135deg,#dbeafe,#bfdbfe)' },
+  bonus: { type: 'image', icon: './assets/icons/pixar/gift.png', bg: 'linear-gradient(135deg,#fae8ff,#f5d0fe)' },
+  housing: { type: 'image', icon: './assets/icons/pixar/house.png', bg: 'linear-gradient(135deg,#ffedd5,#fed7aa)' },
+  food: { type: 'image', icon: './assets/icons/pixar/food.png', bg: 'linear-gradient(135deg,#fee2e2,#fecaca)' },
+  transport: { type: 'image', icon: './assets/icons/pixar/spbu.png', bg: 'linear-gradient(135deg,#fee2e2,#fecaca)' },
+  debt: { type: 'image', icon: './assets/icons/pixar/card.png', bg: 'linear-gradient(135deg,#f3e8ff,#e9d5ff)' },
+  lifestyle: { type: 'image', icon: './assets/icons/pixar/entertainment.png', bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)' },
+  shopping: { type: 'image', icon: './assets/icons/pixar/shopping.png', bg: 'linear-gradient(135deg,#fef9c3,#fef08a)' },
+  social: { type: 'image', icon: './assets/icons/pixar/social.png', bg: 'linear-gradient(135deg,#d1fae5,#a7f3d0)' },
+  sinking: { type: 'image', icon: './assets/icons/pixar/sinking.png', bg: 'linear-gradient(135deg,#e0e7ff,#c7d2fe)' },
+  emergency: { type: 'image', icon: './assets/icons/pixar/emergency.png', bg: 'linear-gradient(135deg,#dcfce7,#bbf7d0)' },
+  investment: { type: 'image', icon: './assets/icons/pixar/invest.png', bg: 'linear-gradient(135deg,#dbeafe,#bfdbfe)' },
+  goal: { type: 'image', icon: './assets/icons/pixar/goal.png', bg: 'linear-gradient(135deg,#ffedd5,#fed7aa)' },
 };
+
+const PIXAR_ICON_PRESETS = [
+  './assets/icons/pixar/ojek.png',
+  './assets/icons/pixar/spbu.png',
+  './assets/icons/pixar/daycare.png',
+  './assets/icons/pixar/entertainment.png',
+  './assets/icons/pixar/snack.png',
+  './assets/icons/pixar/house.png',
+  './assets/icons/pixar/car.png',
+  './assets/icons/pixar/card.png',
+  './assets/icons/pixar/piggy.png',
+  './assets/icons/pixar/utility.png',
+  './assets/icons/pixar/wifi.png',
+  './assets/icons/pixar/food.png',
+  './assets/icons/pixar/shopping.png',
+  './assets/icons/pixar/social.png',
+  './assets/icons/pixar/sinking.png',
+  './assets/icons/pixar/emergency.png',
+  './assets/icons/pixar/invest.png',
+  './assets/icons/pixar/goal.png',
+  './assets/icons/pixar/salary.png',
+  './assets/icons/pixar/gift.png',
+  './assets/icons/pixar/laptop.png',
+];
+
+const ICON_BG_PALETTE = [
+  'linear-gradient(135deg,#ffedd5,#fed7aa)',
+  'linear-gradient(135deg,#dcfce7,#bbf7d0)',
+  'linear-gradient(135deg,#e0f2fe,#bae6fd)',
+  'linear-gradient(135deg,#f3e8ff,#e9d5ff)',
+  'linear-gradient(135deg,#fce7f3,#fbcfe8)',
+  'linear-gradient(135deg,#fef3c7,#fde68a)',
+  'linear-gradient(135deg,#fee2e2,#fecaca)',
+];
+
+const ICON_PRESETS = [
+  // Uang, Gaji & Investasi (25)
+  '💵', '💴', '💶', '💷', '💰', '💳', '🏦', '📈', '📉', '📊',
+  '🪙', '💎', '🧾', '💼', '🧑‍💻', '💻', '🏆', '🎁', '🌟', '🧧',
+  '🪪', '🏧', '💸', '🏛️', '📋',
+  // Rumah, Tagihan & Cicilan (25)
+  '🏠', '🏡', '🏢', '🛋️', '🛏️', '🪑', '🚪', '🔑', '🔒', '⚡',
+  '💡', '💧', '🚿', '📶', '📡', '📱', '☎️', '📺', '❄️', '🧺',
+  '🧹', '🧻', '🛠️', '🧰', '🔧',
+  // Transportasi & Kendaraan (25)
+  '🚗', '🚘', '🚙', '🚕', '🚌', '🚆', '🚇', '🛵', '🏍️', '🚲',
+  '⛽', '🛞', '🅿️', '🛣️', '✈️', '🛫', '🚢', '🚐', '🚚', '🚧',
+  '🗺️', '🧭', '🧳', '🚦', '🚀',
+  // Makan, Minum & Dapur (35)
+  '🍽️', '🍚', '🍜', '🍝', '🍲', '🍛', '🍣', '🍱', '🍔', '🍟',
+  '🍕', '🥪', '🌮', '🍗', '🍖', '🥩', '🥗', '🍳', '🍞', '🥐',
+  '🧁', '🍰', '🍩', '🍪', '🍫', '☕', '🍵', '🧋', '🥤', '🧃',
+  '🥛', '🍺', '🍎', '🍌', '🥑',
+  // Belanja & Kebutuhan Harian (20)
+  '🛒', '🛍️', '🏪', '🏬', '👕', '👖', '👗', '👟', '👠', '👜',
+  '🎒', '🕶️', '⌚', '💍', '💄', '🧴', '🧼', '🪥', '🪒', '📦',
+  // Keluarga, Anak & Sosial (25)
+  '👶', '🍼', '🧸', '🧷', '👪', '👨', '👩', '👴', '👵', '❤️',
+  '🫶', '🤝', '🙏', '🎉', '🎂', '🎈', '💐', '🕌', '⛪', '🛕',
+  '🤲', '💌', '🎗️', '🕊️', '🥳',
+  // Kesehatan & Olahraga (20)
+  '🏥', '💊', '💉', '🩺', '🩹', '🦷', '👓', '🧘', '🏃', '🏋️',
+  '🚴', '🏊', '⚽', '🏀', '🏸', '🎾', '⛳', '💆', '🫀', '🧬',
+  // Hobi, Hiburan, Edukasi & Lainnya (25)
+  '🎬', '🎮', '🎧', '🎵', '🎤', '🎸', '📸', '🎨', '📚', '📖',
+  '🎓', '✏️', '🖊️', '🗂️', '📅', '⏰', '🐾', '🐶', '🐱', '🌱',
+  '🪴', '🏖️', '🏕️', '⛰️', '✨',
+];
+
+function getDefaultCatIconSpec(cat) {
+  const lbl = String(cat?.label || '').toLowerCase();
+  if (/ojek|ojol|gojek|grab/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/ojek.png', bg: 'linear-gradient(135deg,#dcfce7,#bbf7d0)' };
+  if (/transport|bensin|spbu|pertamina|bbm/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/spbu.png', bg: 'linear-gradient(135deg,#fee2e2,#fecaca)' };
+  if (/mobil|car|bri/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/car.png', bg: 'linear-gradient(135deg,#e0f2fe,#bae6fd)' };
+  if (/rumah|kpr|sewa|btn/.test(lbl)) return CAT_ICONS.housing;
+  if (/koperasi|tabung|simpan/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/piggy.png', bg: 'linear-gradient(135deg,#fef3c7,#fde68a)' };
+  if (/kartu kredit|kredit|cicilan|utang/.test(lbl)) return CAT_ICONS.debt;
+  if (/daycare|anak|bayi|susu/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/daycare.png', bg: 'linear-gradient(135deg,#fce7f3,#fbcfe8)' };
+  if (/listrik|air|pln|pdam/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/utility.png', bg: 'linear-gradient(135deg,#fef3c7,#fde68a)' };
+  if (/wifi|internet|pulsa|kuota/.test(lbl)) return { type: 'image', icon: './assets/icons/pixar/wifi.png', bg: 'linear-gradient(135deg,#e0f2fe,#bae6fd)' };
+  if (/jajan|kopi|hiburan|entertainment|nonton/.test(lbl)) return CAT_ICONS.lifestyle;
+  if (/arisan|sedekah|sosial|ortu|orang tua/.test(lbl)) return CAT_ICONS.social;
+  if (/makan|kuliner/.test(lbl)) return CAT_ICONS.food;
+  if (cat && CAT_ICONS[cat.id]) return CAT_ICONS[cat.id];
+  return { type: 'image', icon: './assets/icons/pixar/piggy.png', bg: 'linear-gradient(135deg,#ffedd5,#fed7aa)' };
+}
+
+function getCategoryIconSpec(cat) {
+  const custom = state.config?.customIcons?.[String(cat?.id)];
+  if (custom && custom.value) return custom;
+  const def = getDefaultCatIconSpec(cat);
+  return { type: def.type || 'emoji', value: def.icon, bg: def.bg };
+}
+
+function renderCatIconContent(spec) {
+  if (spec.type === 'image') return `<img src="${escapeHtml(spec.value)}" alt="" />`;
+  return escapeHtml(spec.value || '✨');
+}
 
 function todayISO() {
   const now = new Date();
@@ -99,7 +208,11 @@ function loadState() {
 }
 
 function saveState(syncRemote = true) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn('localStorage save failed:', err);
+  }
   if (syncRemote) pushToGSheet(true);
 }
 
@@ -242,7 +355,11 @@ function renderAddSheetOptions() {
   const showTarget = qMode === 'transfer' || qMode === 'saving';
   $('qTargetRow').classList.toggle('hidden', !showTarget);
   $('qWalletLabel').textContent = qMode === 'income' ? 'Masuk ke Dompet' : 'Dari Dompet';
+  renderQuickCategories();
+  updateSaveButtonLabel();
+}
 
+function renderQuickCategories() {
   if (qMode === 'transfer') {
     $('qCatSection').classList.add('hidden');
     qCatId = 'transfer';
@@ -250,14 +367,20 @@ function renderAddSheetOptions() {
     $('qCatSection').classList.remove('hidden');
     const cats = qMode === 'expense' ? getExpenseCategories() : (CATEGORIES[qMode] || []);
     if (!cats.some((c) => c.id === qCatId)) qCatId = cats[0]?.id || '';
-    $('qCatGrid').innerHTML = cats.map((c) => `
-      <button type="button" class="cat-tile${c.id === qCatId ? ' active' : ''}" data-pick-cat="${escapeHtml(c.id)}">
-        <span class="cat-tile-ico">${CAT_ICONS[c.id] || '📌'}</span>
-        <span class="cat-tile-lbl">${escapeHtml(c.label)}</span>
-      </button>
-    `).join('');
+    $('btnToggleCatIconEdit').textContent = isEditingCatIcons ? '✓ Selesai Edit' : '✎ Edit Icon';
+    $('btnToggleCatIconEdit').className = isEditingCatIcons ? 'btn-gradient' : 'btn-soft';
+    $('catEditBanner').classList.toggle('hidden', !isEditingCatIcons);
+    $('qCatGrid').innerHTML = cats.map((c) => {
+      const spec = getCategoryIconSpec(c);
+      return `
+        <button type="button" class="cat-tile${c.id === qCatId && !isEditingCatIcons ? ' active' : ''}${isEditingCatIcons ? ' editing-icons' : ''}" data-pick-cat="${escapeHtml(c.id)}">
+          ${isEditingCatIcons ? '<span class="cat-tile-edit-tag">✎</span>' : ''}
+          <span class="cat-tile-ico" style="background:${escapeHtml(spec.bg || ICON_BG_PALETTE[0])};">${renderCatIconContent(spec)}</span>
+          <span class="cat-tile-lbl">${escapeHtml(c.label)}</span>
+        </button>
+      `;
+    }).join('');
   }
-  updateSaveButtonLabel();
 }
 
 function updateSaveButtonLabel() {
@@ -878,9 +1001,55 @@ function loadTesseract() {
   return tesseractLoader;
 }
 
-function renderReceiptItems(items) {
+async function preprocessReceiptImage(file, grayscale = true) {
+  const bmp = typeof createImageBitmap === 'function'
+    ? await createImageBitmap(file)
+    : await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  const maxW = 1400;
+  const scale = bmp.width > maxW ? maxW / bmp.width : (bmp.width < 800 ? 800 / bmp.width : 1);
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (grayscale) ctx.filter = 'grayscale(1) contrast(1.45)';
+  ctx.drawImage(bmp, 0, 0, w, h);
+  if (typeof bmp.close === 'function') bmp.close();
+  return canvas;
+}
+
+async function scanReceiptViaGemini(file) {
+  const { url, token } = loadGSheetConfig();
+  if (!url) return null;
+  const canvas = await preprocessReceiptImage(file, false);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+  const imageBase64 = dataUrl.split(',')[1] || '';
+  if (!imageBase64) return null;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token, action: 'scan_receipt', imageBase64, mimeType: 'image/jpeg' }),
+  });
+  const data = await res.json();
+  if (!data || !data.ok || !Array.isArray(data.items)) {
+    throw new Error(data?.error || 'Gemini belum aktif di Apps Script');
+  }
+  return { items: data.items, total: Number(data.total) || 0, source: 'Gemini AI' };
+}
+
+function renderReceiptItems(items, rawText = '') {
   if (!items.length) {
-    $('receiptItemsList').innerHTML = '<p class="m-muted">Tidak ada baris harga terbaca. Silakan isi nominal manual.</p>';
+    const snippet = String(rawText || '').trim().slice(0, 180);
+    $('receiptItemsList').innerHTML = `
+      <p class="m-muted">Tidak ada baris harga terbaca. Pastikan foto struk terang, tegak, dan tulisan harga jelas.</p>
+      ${snippet ? `<details style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;"><summary>Lihat teks hasil OCR</summary><pre style="white-space:pre-wrap;margin:4px 0 0;">${escapeHtml(snippet)}</pre></details>` : ''}
+    `;
     $('receiptActions').classList.add('hidden');
     return;
   }
@@ -906,15 +1075,26 @@ $('receiptInput').addEventListener('change', async (e) => {
   $('receiptScanStatus').textContent = 'Memproses OCR...';
 
   try {
-    const Tesseract = await loadTesseract();
-    const { data } = await Tesseract.recognize(file, 'ind+eng');
-    const parsed = parseReceiptText(data.text || '');
-    renderReceiptItems(parsed.items);
+    let parsed = null;
+    try {
+      parsed = await scanReceiptViaGemini(file);
+    } catch {
+      parsed = null;
+    }
+    let rawText = '';
+    if (!parsed) {
+      const Tesseract = await loadTesseract();
+      const canvas = await preprocessReceiptImage(file, true);
+      const { data } = await Tesseract.recognize(canvas, 'ind+eng');
+      rawText = data.text || '';
+      parsed = { ...parseReceiptText(rawText), source: 'OCR Lokal' };
+    }
+    renderReceiptItems(parsed.items, rawText);
     if (parsed.total > 0) {
       $('qAmount').value = formatThousands(parsed.total);
       updateSaveButtonLabel();
     }
-    $('receiptScanStatus').textContent = `${parsed.items.length} item terbaca`;
+    $('receiptScanStatus').textContent = `${parsed.items.length} item (${parsed.source})`;
   } catch (err) {
     $('receiptScanStatus').textContent = 'Gagal baca struk';
     $('receiptItemsList').innerHTML = `<p class="m-muted">${escapeHtml(err.message)}</p>`;
@@ -967,14 +1147,145 @@ $('btnSaveReceiptItems').addEventListener('click', () => {
 });
 $('monthFilter').addEventListener('change', renderAll);
 
-$('btnCenterAdd').addEventListener('click', () => openAddSheet('expense'));
-$('btnCloseAdd').addEventListener('click', () => $('addSheet').classList.add('hidden'));
+$('btnCenterAdd').addEventListener('click', () => { isEditingCatIcons = false; openAddSheet('expense'); });
+$('btnCloseAdd').addEventListener('click', () => { isEditingCatIcons = false; $('addSheet').classList.add('hidden'); });
 
 document.querySelectorAll('[data-qtype]').forEach((b) => b.addEventListener('click', () => openAddSheet(b.dataset.qtype)));
+
+let isEditingCatIcons = false;
+let editingIconCat = null;
+let iconDraft = { type: 'emoji', value: '✨', bg: ICON_BG_PALETTE[0] };
+
+function renderIconPickerModal() {
+  $('ipPreview').style.background = iconDraft.bg || ICON_BG_PALETTE[0];
+  $('ipPreview').innerHTML = renderCatIconContent(iconDraft);
+  const pixarHtml = PIXAR_ICON_PRESETS.map((src) => (
+    `<button type="button" class="icon-preset-btn${iconDraft.type === 'image' && iconDraft.value === src ? ' active' : ''}" data-ip-img="${escapeHtml(src)}"><img src="${escapeHtml(src)}" alt="" /></button>`
+  )).join('');
+  const emojiHtml = ICON_PRESETS.map((ic) => (
+    `<button type="button" class="icon-preset-btn${iconDraft.type === 'emoji' && iconDraft.value === ic ? ' active' : ''}" data-ip-emoji="${ic}">${ic}</button>`
+  )).join('');
+  $('ipPresetGrid').innerHTML = pixarHtml + emojiHtml;
+  $('ipBgRow').innerHTML = ICON_BG_PALETTE.map((bg) => (
+    `<button type="button" class="icon-bg-dot${iconDraft.bg === bg ? ' active' : ''}" data-ip-bg="${escapeHtml(bg)}" style="background:${escapeHtml(bg)};"></button>`
+  )).join('');
+}
+
+function openIconPickerModal(catId) {
+  const cats = qMode === 'expense' ? getExpenseCategories() : (CATEGORIES[qMode] || []);
+  const cat = cats.find((c) => String(c.id) === String(catId));
+  if (!cat) return;
+  editingIconCat = cat;
+  const spec = getCategoryIconSpec(cat);
+  iconDraft = { ...spec };
+  $('ipCatName').textContent = cat.label;
+  $('ipCustomText').value = spec.type === 'emoji' ? spec.value : '';
+  renderIconPickerModal();
+  if (!$('iconPickerModal').open) $('iconPickerModal').showModal();
+}
+
+$('btnToggleCatIconEdit').addEventListener('click', () => {
+  isEditingCatIcons = !isEditingCatIcons;
+  renderQuickCategories();
+  if (isEditingCatIcons) showToast('Tap kategori yang ingin diganti iconnya.', 'success');
+});
+
+$('closeIconPickerModal').addEventListener('click', () => $('iconPickerModal').close());
+
+$('ipPresetGrid').addEventListener('click', (e) => {
+  const imgBtn = e.target.closest('[data-ip-img]');
+  if (imgBtn) {
+    iconDraft = { ...iconDraft, type: 'image', value: imgBtn.dataset.ipImg };
+    $('ipCustomText').value = '';
+    renderIconPickerModal();
+    return;
+  }
+  const btn = e.target.closest('[data-ip-emoji]');
+  if (!btn) return;
+  iconDraft = { ...iconDraft, type: 'emoji', value: btn.dataset.ipEmoji };
+  $('ipCustomText').value = btn.dataset.ipEmoji;
+  renderIconPickerModal();
+});
+
+$('ipBgRow').addEventListener('click', (e) => {
+  const dot = e.target.closest('[data-ip-bg]');
+  if (!dot) return;
+  iconDraft = { ...iconDraft, bg: dot.dataset.ipBg };
+  renderIconPickerModal();
+});
+
+$('ipCustomText').addEventListener('input', (e) => {
+  const val = e.target.value.trim();
+  if (!val) return;
+  iconDraft = { ...iconDraft, type: 'emoji', value: val };
+  renderIconPickerModal();
+});
+
+$('ipUploadBtn').addEventListener('click', () => $('ipUploadInput').click());
+$('ipUploadInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const bmp = typeof createImageBitmap === 'function'
+      ? await createImageBitmap(file)
+      : await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = URL.createObjectURL(file);
+      });
+    const size = 96;
+    const cv = document.createElement('canvas');
+    cv.width = size;
+    cv.height = size;
+    const ctx = cv.getContext('2d');
+    const minSide = Math.min(bmp.width, bmp.height);
+    const sx = (bmp.width - minSide) / 2;
+    const sy = (bmp.height - minSide) / 2;
+    ctx.drawImage(bmp, sx, sy, minSide, minSide, 0, 0, size, size);
+    if (typeof bmp.close === 'function') bmp.close();
+    iconDraft = { ...iconDraft, type: 'image', value: cv.toDataURL('image/webp', 0.85) };
+    $('ipCustomText').value = '';
+    renderIconPickerModal();
+  } catch {
+    showToast('Gagal memuat gambar icon.', 'error');
+  }
+});
+
+$('ipResetBtn').addEventListener('click', () => {
+  if (!editingIconCat) return;
+  if (state.config?.customIcons) delete state.config.customIcons[editingIconCat.id];
+  isEditingCatIcons = false;
+  renderQuickCategories();
+  if ($('iconPickerModal').open) $('iconPickerModal').close();
+  saveState();
+  showToast('Icon dikembalikan ke default.', 'success');
+});
+
+$('ipSaveBtn').addEventListener('click', () => {
+  if (!editingIconCat) return;
+  if (!state.config || typeof state.config !== 'object') state.config = structuredClone(DEFAULT_CONFIG);
+  if (!state.config.customIcons || typeof state.config.customIcons !== 'object') state.config.customIcons = {};
+  state.config.customIcons[String(editingIconCat.id)] = {
+    type: iconDraft.type || 'emoji',
+    value: iconDraft.value,
+    bg: iconDraft.bg || ICON_BG_PALETTE[0],
+  };
+  const savedLabel = editingIconCat.label;
+  isEditingCatIcons = false;
+  renderQuickCategories();
+  if ($('iconPickerModal').open) $('iconPickerModal').close();
+  saveState();
+  showToast(`Icon "${savedLabel}" disimpan.`, 'success');
+});
 
 $('qCatGrid').addEventListener('click', (e) => {
   const tile = e.target.closest('[data-pick-cat]');
   if (!tile) return;
+  if (isEditingCatIcons) {
+    openIconPickerModal(tile.dataset.pickCat);
+    return;
+  }
   qCatId = tile.dataset.pickCat;
   $('qCatGrid').querySelectorAll('.cat-tile').forEach((t) => t.classList.toggle('active', t === tile));
 });

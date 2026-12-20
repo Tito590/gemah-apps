@@ -4,6 +4,7 @@
 
 const SECRET_TOKEN = 'aura-secret-2026';
 const SPREADSHEET_ID = ''; // Kosongkan jika script dibuka dari Extensions -> Apps Script di dalam Google Sheets
+const GEMINI_API_KEY = ''; // Tempel API Key Gemini dari https://aistudio.google.com/apikey di sini
 
 function getSpreadsheet() {
   const ss = SPREADSHEET_ID
@@ -117,6 +118,10 @@ function doPost(e) {
     return jsonResponse({ ok: false, error: 'Token tidak valid' });
   }
 
+  if (body.action === 'scan_receipt') {
+    return scanReceiptWithGemini(body.imageBase64, body.mimeType);
+  }
+
   const ss = getSpreadsheet();
   const txSheet = getOrCreateSheet(ss, 'Transactions', ['id', 'date', 'type', 'category', 'amount', 'walletId', 'targetWalletId', 'note']);
   const walletSheet = getOrCreateSheet(ss, 'Wallets', ['id', 'name', 'initialBalance']);
@@ -129,4 +134,66 @@ function doPost(e) {
   writeRows(cfgSheet, ['key', 'value'], [{ key: 'config_json', value: JSON.stringify(body.config || {}) }]);
 
   return jsonResponse({ ok: true, syncedAt: new Date().toISOString() });
+}
+
+function scanReceiptWithGemini(imageBase64, mimeType) {
+  const apiKey = GEMINI_API_KEY || PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) {
+    return jsonResponse({ ok: false, error: 'GEMINI_API_KEY belum diisi di Apps Script' });
+  }
+  if (!imageBase64) {
+    return jsonResponse({ ok: false, error: 'Gambar struk kosong' });
+  }
+
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+  const prompt = [
+    'Baca struk/nota belanja Indonesia pada gambar ini (termasuk tulisan tangan, struk minimarket, atau screenshot).',
+    'Ekstrak semua item belanja dan total akhirnya dalam Rupiah (angka bulat tanpa titik/koma).',
+    'Jangan masukkan baris subtotal, tunai, bayar, kembalian, atau diskon sebagai item belanja.',
+    'Balas HANYA JSON valid dengan format:',
+    '{"items":[{"name":"Nama Item","amount":15000}],"total":15000}',
+  ].join(' ');
+
+  const payload = {
+    contents: [{
+      parts: [
+        { text: prompt },
+        { inline_data: { mime_type: mimeType || 'image/jpeg', data: imageBase64 } },
+      ],
+    }],
+    generationConfig: {
+      responseMimeType: 'application/json',
+      temperature: 0.1,
+    },
+  };
+
+  try {
+    const res = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true,
+    });
+    const code = res.getResponseCode();
+    const raw = res.getContentText();
+    if (code < 200 || code >= 300) {
+      return jsonResponse({ ok: false, error: 'Gemini HTTP ' + code + ': ' + raw.slice(0, 180) });
+    }
+    const json = JSON.parse(raw);
+    const text = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0]
+      ? json.candidates[0].content.parts[0].text
+      : '';
+    const cleaned = String(text).replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    const items = Array.isArray(parsed.items)
+      ? parsed.items
+        .map((it) => ({ name: String(it.name || '').trim(), amount: Math.round(Number(it.amount) || 0) }))
+        .filter((it) => it.name && it.amount > 0)
+      : [];
+    const sum = items.reduce((a, it) => a + it.amount, 0);
+    const total = Math.round(Number(parsed.total) || 0) || sum;
+    return jsonResponse({ ok: true, items, total });
+  } catch (err) {
+    return jsonResponse({ ok: false, error: 'Gagal proses Gemini: ' + err.message });
+  }
 }

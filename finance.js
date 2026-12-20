@@ -286,27 +286,64 @@ export function computeMonthlySeries(allTransactions, endMonthKey, count = 6) {
   return series;
 }
 
-const IGNORE_RECEIPT_KEYWORDS = /\b(subtotal|sub\s*total|total|tunai|cash|kembali|change|ppn|tax|pajak|diskon|discount|bayar|debit|qris)\b/i;
+const IGNORE_RECEIPT_KEYWORDS = /\b(subtotal|sub\s*total|total|grand\s*total|tunai|cash|kembali|kembalian|change|ppn|tax|pajak|diskon|discount|potongan|hemat|bayar|debit|kredit|qris|ovo|gopay|dana|shopeepay|bca|bri|mandiri|bni|anda\s+hemat)\b/i;
+const HEADER_SKIP_KEYWORDS = /\b(indomaret|alfamart|alfamidi|superindo|hypermart|transmart|kasir|struk|nota|npwp|telp|fax|terima\s*kasih|thank\s*you|selamat\s*datang|jl\.|jalan|kec\.|kab\.|kota|ig:|wa:)\b/i;
+
+function normalizeReceiptLine(raw) {
+  let s = String(raw || '').trim();
+  // Strip trailing receipt symbols like ",-", "*", "(T)" first so digits sit at end of line
+  s = s.replace(/(?:,-|\/-|\*+|\([A-Za-z]\))+$/g, '').trim();
+  // Strip trailing decimals like ",00" or ".00" after thousands
+  s = s.replace(/(\d{1,3}(?:[.,]\d{3}|\s+\d{3})+)[.,]00\b/g, '$1');
+  // Join OCR-broken thousands like "25. 000" or "25 000" -> "25.000"
+  s = s.replace(/(\d)[.,]\s+(\d{3})\b/g, '$1.$2');
+  s = s.replace(/(\d{1,3})\s+(\d{3})(?=\s|$)/g, '$1.$2');
+  return s;
+}
 
 export function parseReceiptText(rawText) {
-  const lines = String(rawText || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = String(rawText || '').split(/\r?\n/).map(normalizeReceiptLine).filter(Boolean);
   const items = [];
   let detectedTotal = 0;
+  let pendingName = '';
 
   for (const line of lines) {
-    // Match trailing price like 25.000, 25,000, Rp 25.000, 25000
-    const m = line.match(/^(.*?)\s+(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})$/i);
-    if (!m) continue;
-    const rawName = m[1].replace(/^[\d\sxX*.-]+(?=[A-Za-z])/, '').trim();
-    const amount = Number(m[2].replace(/[.,]/g, '')) || 0;
-    if (amount <= 0) continue;
+    // Skip dates/times/phones/long IDs that aren't prices
+    if (/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/.test(line) && !/total/i.test(line)) continue;
 
-    if (/\btotal\b/i.test(line) && !/subtotal/i.test(line)) {
-      detectedTotal = amount;
+    // Match trailing price like 25.000, 25,000, Rp25.000, 25000
+    const m = line.match(/^(.*?)(?:\s+|[=:]\s*|rp\.?\s*)(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})$/i);
+    if (!m) {
+      // Save potential multi-line item name (e.g. Indomaret/Alfamart: name on line 1, qty+price on line 2)
+      if (/[A-Za-z]{2,}/.test(line) && !IGNORE_RECEIPT_KEYWORDS.test(line) && !HEADER_SKIP_KEYWORDS.test(line)) {
+        pendingName = line.replace(/^[\d\sxX*.-]+(?=[A-Za-z])/, '').trim();
+      } else {
+        pendingName = '';
+      }
       continue;
     }
-    if (IGNORE_RECEIPT_KEYWORDS.test(line)) continue;
-    if (rawName.length < 2) continue;
+
+    let rawName = m[1].replace(/^[\d\sxX*@.-]+(?=[A-Za-z])/, '').replace(/[=:*@]+$/g, '').trim();
+    const amount = Number(m[2].replace(/[.,]/g, '')) || 0;
+    if (amount <= 0 || amount > 100000000) continue;
+
+    if (/\btotal\b/i.test(line) && !/sub\s*total/i.test(line)) {
+      detectedTotal = amount;
+      pendingName = '';
+      continue;
+    }
+    if (IGNORE_RECEIPT_KEYWORDS.test(line)) {
+      pendingName = '';
+      continue;
+    }
+
+    // If line is qty/price only (e.g. "2 x 12.500 = 25.000" or "1  25.000  25.000"), use pendingName
+    if ((rawName.length < 2 || /^[\d\sxX*.,@=+-]+$/.test(m[1])) && pendingName.length >= 2) {
+      rawName = pendingName;
+    }
+    pendingName = '';
+
+    if (rawName.length < 2 || !/[A-Za-z]/.test(rawName)) continue;
 
     items.push({ name: rawName, amount });
   }

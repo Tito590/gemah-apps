@@ -432,7 +432,11 @@
           </div>
 
           <div id="qCatSection">
-            <label class="sheet-label">Pilih Kategori</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label class="sheet-label">Pilih Kategori</label>
+              <button type="button" id="btnToggleCatIconEdit" class="btn-soft" style="padding:5px 11px;font-size:0.75rem;">✎ Edit Icon</button>
+            </div>
+            <div id="catEditBanner" class="cat-edit-banner hidden">✎ Mode Edit Icon aktif — tap kartu kategori yang ingin diganti</div>
             <div id="qCatGrid" class="cat-tile-grid"></div>
           </div>
 
@@ -557,6 +561,46 @@
     </form>
   </dialog>
 
+  <!-- Category Icon Picker / Custom Icon Modal -->
+  <dialog id="iconPickerModal" class="m-modal">
+    <div class="m-modal-head">
+      <h3 id="ipTitle">Edit Icon Kategori</h3>
+      <button type="button" id="closeIconPickerModal" class="btn-icon-sm" aria-label="Tutup">✕</button>
+    </div>
+    <div class="m-modal-body m-form">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="ipPreview" class="cat-tile-ico" style="width:52px;height:52px;font-size:1.6rem;"></div>
+        <div style="flex:1;min-width:0;">
+          <strong id="ipCatName" style="font-size:0.9rem;display:block;">Kategori</strong>
+          <span class="m-muted">Pilih emoji, warna badge, atau upload gambar sendiri.</span>
+        </div>
+      </div>
+      <div class="m-field">
+        <label>Pilih Icon (200 Pilihan)</label>
+        <div id="ipPresetGrid" class="icon-preset-grid"></div>
+      </div>
+      <div class="m-field">
+        <label>Warna Latar Badge</label>
+        <div id="ipBgRow" class="icon-bg-row"></div>
+      </div>
+      <div class="m-split">
+        <div class="m-field">
+          <label for="ipCustomText">Atau Ketik Emoji / Teks</label>
+          <input type="text" id="ipCustomText" class="m-input" placeholder="Misal: 🏡 atau BB" maxlength="4" />
+        </div>
+        <div class="m-field">
+          <label>Buat / Upload Gambar</label>
+          <input type="file" id="ipUploadInput" accept="image/*" class="hidden" />
+          <button type="button" id="ipUploadBtn" class="btn-soft" style="width:100%;">Upload Icon</button>
+        </div>
+      </div>
+      <div class="m-split" style="margin-top:4px;">
+        <button type="button" id="ipResetBtn" class="btn-soft">Reset Default</button>
+        <button type="button" id="ipSaveBtn" class="btn-gradient">Simpan Icon</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Double Validation Confirmation Modal -->
   <dialog id="confirmResetModal" class="m-modal">
     <div class="m-modal-head">
@@ -642,6 +686,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/locomotive-scroll@5/bundled/locomotive-scroll.min.js" defer></script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=21"></script>
 </body>
 </html>

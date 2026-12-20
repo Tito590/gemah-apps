@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gemah-apps-cache-v11';
+const CACHE_NAME = 'gemah-apps-cache-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
 
   // Network-first for local app files so updates arrive immediately, with offline cache fallback.
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-store' })
       .then((res) => {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));

@@ -143,3 +143,24 @@ test('evaluateFinancialHealth returns null emergencyRunwayMonths when expense is
   const health = evaluateFinancialHealth(summary, 242620, DEFAULT_CONFIG);
   assert.equal(health.ratios.emergencyRunwayMonths, null);
 });
+
+test('parseReceiptText handles multi-line minimarket items, spaced digits, and trailing decimals', () => {
+  const sample = `
+    ALFAMART JL MERDEKA
+    17/12/2026 19:10
+    AQUA 600ML
+    2 x 4.000 = 8.000,00
+    ROTI TAWAR 18 500,-
+    SUSU UHT Rp 14. 500*
+    TOTAL 41.000,00
+  `;
+  const parsed = parseReceiptText(sample);
+  assert.equal(parsed.items.length, 3);
+  assert.equal(parsed.items[0].name, 'AQUA 600ML');
+  assert.equal(parsed.items[0].amount, 8000);
+  assert.equal(parsed.items[1].name, 'ROTI TAWAR');
+  assert.equal(parsed.items[1].amount, 18500);
+  assert.equal(parsed.items[2].name, 'SUSU UHT');
+  assert.equal(parsed.items[2].amount, 14500);
+  assert.equal(parsed.total, 41000);
+});
