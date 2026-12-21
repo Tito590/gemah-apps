@@ -147,6 +147,28 @@ function renderCatIconContent(spec) {
   return escapeHtml(spec.value || '✨');
 }
 
+function normalizeDateISO(val) {
+  const s = String(val ?? '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (s.includes('T')) {
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  }
+  return s.slice(0, 10);
+}
+
+const DISPLAY_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+function formatDateDisplay(val) {
+  const iso = normalizeDateISO(val);
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return iso || '-';
+  const mon = DISPLAY_MONTHS[Number(m[2]) - 1] || m[2];
+  return `${Number(m[3])} ${mon} ${m[1]}`;
+}
+
 function todayISO() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -195,7 +217,7 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
-        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+        transactions: Array.isArray(parsed.transactions) ? parsed.transactions.map((t) => ({ ...t, date: normalizeDateISO(t.date) })) : [],
         config: { ...DEFAULT_CONFIG, ...(parsed.config || {}), budgets: { ...DEFAULT_CONFIG.budgets, ...(parsed.config?.budgets || {}) } },
         wallets: Array.isArray(parsed.wallets) ? parsed.wallets : structuredClone(EMPTY_WALLETS),
         goals: Array.isArray(parsed.goals) ? parsed.goals : [],
@@ -406,7 +428,7 @@ function renderTxItems(txs, allowDelete = false) {
       <div class="tx-item">
         <div class="tx-left">
           <div class="tx-title">${escapeHtml(tx.note || getCategoryLabel(tx.type, tx.category))}</div>
-          <div class="tx-sub">${escapeHtml(tx.date)} • ${escapeHtml(getCategoryLabel(tx.type, tx.category))} • ${escapeHtml(wText)}</div>
+          <div class="tx-sub">${escapeHtml(formatDateDisplay(tx.date))} • ${escapeHtml(getCategoryLabel(tx.type, tx.category))} • ${escapeHtml(wText)}</div>
         </div>
         <div class="tx-right">
           <span class="mono tx-amt-${tx.type}">${sign}${formatIDR(tx.amount)}</span>
@@ -582,7 +604,7 @@ function renderAll() {
     </div>
   `).join('');
 
-  const sortedMonth = [...monthTxs].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const sortedMonth = [...monthTxs].reverse().sort((a, b) => String(b.date).localeCompare(String(a.date)));
   $('homeLatestList').innerHTML = renderTxItems(sortedMonth.slice(0, 4), false);
 
   // Insight Tab
@@ -748,6 +770,15 @@ function renderAll() {
     </div>
   `).join('');
 
+  const transferTxs = [...state.transactions]
+    .filter((t) => t.type === 'transfer')
+    .reverse()
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  $('transferCount').textContent = `${transferTxs.length}x`;
+  $('transferHistoryList').innerHTML = transferTxs.length
+    ? renderTxItems(transferTxs, true)
+    : '<p class="m-muted" style="text-align:center;padding:8px 0;">Belum ada riwayat pemindahan antar dompet.</p>';
+
   $('cfgSavingPct').value = state.config.savingTargetPct;
   $('cfgEmergencyMonths').value = state.config.emergencyTargetMonths;
 }
@@ -788,7 +819,9 @@ async function pullFromGSheet(silent = false) {
     const res = await fetch(`${url}${sep}token=${encodeURIComponent(token || '')}`);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Gagal tarik data');
-    if (Array.isArray(data.transactions) && (!silent || data.transactions.length > 0)) state.transactions = data.transactions;
+    if (Array.isArray(data.transactions) && (!silent || data.transactions.length > 0)) {
+      state.transactions = data.transactions.map((t) => ({ ...t, date: normalizeDateISO(t.date) }));
+    }
     if (Array.isArray(data.wallets) && data.wallets.length > 0) state.wallets = data.wallets;
     if (Array.isArray(data.goals) && (!silent || data.goals.length > 0)) state.goals = data.goals;
     if (data.config && typeof data.config === 'object') {

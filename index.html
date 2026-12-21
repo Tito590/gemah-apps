@@ -186,6 +186,13 @@
               <input type="text" inputmode="numeric" id="goalTarget" class="m-input mono rupiah-input" placeholder="Target Rp" required />
               <button type="submit" class="btn-soft">+ Tambah</button>
             </form>
+            <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+              <div class="m-card-head" style="margin-bottom:8px;">
+                <span class="m-muted" style="font-weight:700;">Riwayat Pemindahan Antar Dompet</span>
+                <span class="m-muted" id="transferCount">0</span>
+              </div>
+              <div id="transferHistoryList" class="latest-list"></div>
+            </div>
           </article>
 
           <!-- Full History -->
@@ -197,6 +204,7 @@
                 <button type="button" class="f-pill" data-filter="expense">Keluar</button>
                 <button type="button" class="f-pill" data-filter="income">Masuk</button>
                 <button type="button" class="f-pill" data-filter="saving">Saving</button>
+                <button type="button" class="f-pill" data-filter="transfer">Transfer</button>
               </div>
             </div>
             <div id="insHistoryList" class="latest-list"></div>
@@ -251,6 +259,13 @@
               </div>
               <button type="submit" class="btn-soft btn-full">+ Tambah Pos</button>
             </form>
+            <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+              <div class="m-card-head" style="margin-bottom:8px;">
+                <span class="m-muted" style="font-weight:700;">Riwayat Pemindahan Antar Dompet</span>
+                <span class="m-muted" id="transferCount">0</span>
+              </div>
+              <div id="transferHistoryList" class="latest-list"></div>
+            </div>
           </article>
 
           <!-- Edit All & Reorder (Collapsible) -->
@@ -290,6 +305,13 @@
               <input type="text" inputmode="numeric" id="accInit" class="m-input mono rupiah-input" placeholder="Saldo awal Rp" />
               <button type="submit" class="btn-soft">+ Akun</button>
             </form>
+            <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+              <div class="m-card-head" style="margin-bottom:8px;">
+                <span class="m-muted" style="font-weight:700;">Riwayat Pemindahan Antar Dompet</span>
+                <span class="m-muted" id="transferCount">0</span>
+              </div>
+              <div id="transferHistoryList" class="latest-list"></div>
+            </div>
           </article>
 
           <!-- Transfer Between Wallets -->
@@ -305,6 +327,13 @@
                 <button type="submit" class="btn-gradient">Transfer</button>
               </div>
             </form>
+            <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+              <div class="m-card-head" style="margin-bottom:8px;">
+                <span class="m-muted" style="font-weight:700;">Riwayat Pemindahan Antar Dompet</span>
+                <span class="m-muted" id="transferCount">0</span>
+              </div>
+              <div id="transferHistoryList" class="latest-list"></div>
+            </div>
           </article>
 
           <!-- Financial Targets -->
@@ -323,6 +352,13 @@
               </div>
               <button type="submit" class="btn-gradient btn-full">Simpan Target</button>
             </form>
+            <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+              <div class="m-card-head" style="margin-bottom:8px;">
+                <span class="m-muted" style="font-weight:700;">Riwayat Pemindahan Antar Dompet</span>
+                <span class="m-muted" id="transferCount">0</span>
+              </div>
+              <div id="transferHistoryList" class="latest-list"></div>
+            </div>
           </article>
 
           <!-- Google Sheets Sync -->
@@ -686,6 +722,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/locomotive-scroll@5/bundled/locomotive-scroll.min.js" defer></script>
-  <script type="module" src="./app.js?v=22"></script>
+  <script type="module" src="./app.js?v=24"></script>
 </body>
 </html>

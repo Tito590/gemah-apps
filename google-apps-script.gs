@@ -75,11 +75,22 @@ function doGet(e) {
   const goalSheet = getOrCreateSheet(ss, 'Goals', ['id', 'name', 'target', 'saved']);
   const cfgSheet = getOrCreateSheet(ss, 'Config', ['key', 'value']);
 
-  const transactions = readRows(txSheet).map((t) => ({
-    ...t,
-    amount: Number(t.amount) || 0,
-    targetWalletId: t.targetWalletId || undefined,
-  }));
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Jakarta';
+  const transactions = readRows(txSheet).map((t) => {
+    let dateStr = t.date;
+    if (Object.prototype.toString.call(t.date) === '[object Date]' && !isNaN(t.date.getTime())) {
+      dateStr = Utilities.formatDate(t.date, tz, 'yyyy-MM-dd');
+    } else if (typeof t.date === 'string' && t.date.indexOf('T') !== -1) {
+      const parsed = new Date(t.date);
+      if (!isNaN(parsed.getTime())) dateStr = Utilities.formatDate(parsed, tz, 'yyyy-MM-dd');
+    }
+    return {
+      ...t,
+      date: String(dateStr || ''),
+      amount: Number(t.amount) || 0,
+      targetWalletId: t.targetWalletId || undefined,
+    };
+  });
 
   const wallets = readRows(walletSheet).map((w) => ({
     ...w,
