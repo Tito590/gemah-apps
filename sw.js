@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gemah-apps-cache-v24';
+const CACHE_NAME = 'gemah-apps-cache-v25';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -34,8 +34,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req, { cache: 'no-store' })
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        if (res && res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+        }
         return res;
       })
       .catch(() => caches.match(req))

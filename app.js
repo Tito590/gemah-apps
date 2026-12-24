@@ -10,10 +10,12 @@ import {
   evaluateFinancialHealth,
   filterByMonth,
   formatIDR,
+  mergeTransactionsById,
   parseReceiptText,
 } from './finance.js';
 
 const STORAGE_KEY = 'gemah_apps_v1';
+const PENDING_SYNC_KEY = 'gemah_pending_sync_v1';
 const GSHEET_KEY = 'aura_financetek_gsheet';
 const AUTH_KEY = 'gemah_auth_v1';
 const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbx8LT5s0Z3d0nm9xKPf0a0PQEbdhonzFejCNWEu6W8JgXx_B8qDOn1kgmv7X6Qm6WE/exec';
@@ -229,13 +231,33 @@ function loadState() {
   return { transactions: [], config: structuredClone(DEFAULT_CONFIG), wallets: structuredClone(EMPTY_WALLETS), goals: [] };
 }
 
+function hasPendingSync() {
+  try {
+    return localStorage.getItem(PENDING_SYNC_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setPendingSync(flag) {
+  try {
+    if (flag) localStorage.setItem(PENDING_SYNC_KEY, '1');
+    else localStorage.removeItem(PENDING_SYNC_KEY);
+  } catch {
+    // Ignore storage error.
+  }
+}
+
 function saveState(syncRemote = true) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.warn('localStorage save failed:', err);
   }
-  if (syncRemote) pushToGSheet(true);
+  if (syncRemote) {
+    setPendingSync(true);
+    pushToGSheet(true);
+  }
 }
 
 function loadGSheetConfig() {
@@ -794,33 +816,64 @@ function addTransaction(tx) {
   else showToast('Transaksi disimpan.', 'success');
 }
 
+let isPushingGSheet = false;
+let pushQueued = false;
+
 async function pushToGSheet(silent = false) {
   const { url, token } = loadGSheetConfig();
-  if (!url) return;
+  if (!url) return false;
+  if (isPushingGSheet) {
+    pushQueued = true;
+    return false;
+  }
+  isPushingGSheet = true;
   $('gsStatus').textContent = 'Status: Mengirim ke Google Sheets...';
   try {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token, ...state }) });
+    const res = await fetch(url, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token, ...state }),
+    });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Gagal sync');
+    setPendingSync(false);
     $('gsStatus').textContent = `Status: Tersinkron (${new Date().toLocaleTimeString('id-ID')})`;
     if (!silent) showToast('Terkirim ke Google Sheets.', 'success');
+    return true;
   } catch (err) {
-    $('gsStatus').textContent = `Status: Gagal sync (${err.message})`;
+    setPendingSync(true);
+    $('gsStatus').textContent = `Status: Menunggu sync (${err.message})`;
     if (!silent) showToast(`Gagal sync: ${err.message}`, 'error');
+    return false;
+  } finally {
+    isPushingGSheet = false;
+    if (pushQueued) {
+      pushQueued = false;
+      pushToGSheet(true);
+    }
   }
 }
 
 async function pullFromGSheet(silent = false) {
   const { url, token } = loadGSheetConfig();
   if (!url) return;
+  // Never overwrite unsynced local edits on silent startup pull; push local pending changes first.
+  if (silent && hasPendingSync()) {
+    const pushed = await pushToGSheet(true);
+    if (!pushed) return;
+  }
   $('gsStatus').textContent = 'Status: Mengambil data...';
   try {
     const sep = url.includes('?') ? '&' : '?';
-    const res = await fetch(`${url}${sep}token=${encodeURIComponent(token || '')}`);
+    const res = await fetch(`${url}${sep}token=${encodeURIComponent(token || '')}`, { cache: 'no-store' });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Gagal tarik data');
     if (Array.isArray(data.transactions) && (!silent || data.transactions.length > 0)) {
-      state.transactions = data.transactions.map((t) => ({ ...t, date: normalizeDateISO(t.date) }));
+      const remoteTxs = data.transactions.map((t) => ({ ...t, date: normalizeDateISO(t.date) }));
+      state.transactions = (silent && hasPendingSync())
+        ? mergeTransactionsById(state.transactions, remoteTxs)
+        : remoteTxs;
     }
     if (Array.isArray(data.wallets) && data.wallets.length > 0) state.wallets = data.wallets;
     if (Array.isArray(data.goals) && (!silent || data.goals.length > 0)) state.goals = data.goals;
@@ -845,8 +898,25 @@ function setAuthenticated(isAuthed) {
 
 // Init
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  let swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloading) return;
+    swReloading = true;
+    window.location.reload();
+  });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then((reg) => reg.update().catch(() => {}))
+    .catch(() => {});
 }
+
+window.addEventListener('online', () => {
+  if (hasPendingSync() && localStorage.getItem(AUTH_KEY) === '1') pushToGSheet(true);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && hasPendingSync() && localStorage.getItem(AUTH_KEY) === '1') {
+    pushToGSheet(true);
+  }
+});
 
 let deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {

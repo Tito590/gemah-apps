@@ -6,6 +6,7 @@ import {
   computeWalletBalances,
   computeCategoryBudgets,
   computeMonthlySeries,
+  mergeTransactionsById,
   parseReceiptText,
   DEFAULT_CONFIG,
   DEFAULT_WALLETS,
@@ -182,4 +183,18 @@ test('parseReceiptText handles wholesale 2-line unit format and Subtotal fallbac
   assert.equal(parsed.items[1].name, 'Minyak Goreng');
   assert.equal(parsed.items[1].amount, 44000000);
   assert.equal(parsed.total, 200000000);
+});
+
+test('mergeTransactionsById preserves unsynced local transactions when remote is older', () => {
+  const remote = [
+    { id: 'tx-1', date: '2026-12-20', type: 'income', amount: 1000000 },
+  ];
+  const local = [
+    { id: 'tx-1', date: '2026-12-20', type: 'income', amount: 1000000 },
+    { id: 'tx-2', date: '2026-12-24', type: 'expense', amount: 50000, note: 'Belum tersync' },
+  ];
+  const merged = mergeTransactionsById(local, remote);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[1].id, 'tx-2');
+  assert.equal(merged[1].amount, 50000);
 });

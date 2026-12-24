@@ -355,3 +355,14 @@ export function parseReceiptText(rawText) {
     total: detectedTotal > 0 ? detectedTotal : sumItems,
   };
 }
+
+export function mergeTransactionsById(localTxs = [], remoteTxs = []) {
+  const byId = new Map();
+  for (const tx of remoteTxs) {
+    if (tx && tx.id) byId.set(String(tx.id), tx);
+  }
+  for (const tx of localTxs) {
+    if (tx && tx.id) byId.set(String(tx.id), tx);
+  }
+  return Array.from(byId.values());
+}
