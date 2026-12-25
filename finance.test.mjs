@@ -198,3 +198,14 @@ test('mergeTransactionsById preserves unsynced local transactions when remote is
   assert.equal(merged[1].id, 'tx-2');
   assert.equal(merged[1].amount, 50000);
 });
+
+test('mergeTransactionsById merges two devices and respects deletedIds tombstones', () => {
+  const iphone = [{ id: 'tx-ip', date: '2026-12-25', type: 'expense', amount: 25000 }];
+  const laptop = [
+    { id: 'tx-lp', date: '2026-12-25', type: 'income', amount: 500000 },
+    { id: 'tx-del', date: '2026-12-24', type: 'expense', amount: 10000 },
+  ];
+  const merged = mergeTransactionsById(iphone, laptop, ['tx-del']);
+  assert.equal(merged.length, 2);
+  assert.deepEqual(merged.map((t) => t.id).sort(), ['tx-ip', 'tx-lp']);
+});

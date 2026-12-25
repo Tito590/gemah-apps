@@ -819,7 +819,17 @@ function addTransaction(tx) {
 let isPushingGSheet = false;
 let pushQueued = false;
 
-async function pushToGSheet(silent = false) {
+async function fetchGSheetJson(url, options = {}) {
+  const res = await fetch(url, options);
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('Respons Google Sheets tidak valid');
+  }
+}
+
+async function pushToGSheet(silent = false, { skipMerge = false } = {}) {
   const { url, token } = loadGSheetConfig();
   if (!url) return false;
   if (isPushingGSheet) {
@@ -829,13 +839,31 @@ async function pushToGSheet(silent = false) {
   isPushingGSheet = true;
   $('gsStatus').textContent = 'Status: Mengirim ke Google Sheets...';
   try {
-    const res = await fetch(url, {
+    // Merge with latest remote transactions before pushing so multi-device edits (iPhone/Android/Laptop) never overwrite each other.
+    if (!skipMerge) {
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const remote = await fetchGSheetJson(`${url}${sep}token=${encodeURIComponent(token || '')}`, { cache: 'no-store' });
+        if (remote && remote.ok && Array.isArray(remote.transactions)) {
+          const remoteTxs = remote.transactions.map((t) => ({ ...t, date: normalizeDateISO(t.date) }));
+          const remoteDeleted = Array.isArray(remote.config?.deletedTxIds) ? remote.config.deletedTxIds : [];
+          const mergedDeleted = [...new Set([...(state.config.deletedTxIds || []), ...remoteDeleted])].slice(-150);
+          state.config.deletedTxIds = mergedDeleted;
+          state.transactions = mergeTransactionsById(state.transactions, remoteTxs, mergedDeleted);
+          saveState(false);
+          renderAll();
+        }
+      } catch {
+        // If pre-merge GET fails, still proceed to push local state.
+      }
+    }
+
+    // Do NOT use keepalive:true here — iOS Safari drops/fails keepalive POSTs across 302 redirects or >64KB bodies.
+    const data = await fetchGSheetJson(url, {
       method: 'POST',
-      keepalive: true,
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ token, ...state }),
     });
-    const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Gagal sync');
     setPendingSync(false);
     $('gsStatus').textContent = `Status: Tersinkron (${new Date().toLocaleTimeString('id-ID')})`;
@@ -858,27 +886,32 @@ async function pushToGSheet(silent = false) {
 async function pullFromGSheet(silent = false) {
   const { url, token } = loadGSheetConfig();
   if (!url) return;
-  // Never overwrite unsynced local edits on silent startup pull; push local pending changes first.
   if (silent && hasPendingSync()) {
-    const pushed = await pushToGSheet(true);
-    if (!pushed) return;
+    await pushToGSheet(true);
+    return;
   }
   $('gsStatus').textContent = 'Status: Mengambil data...';
   try {
     const sep = url.includes('?') ? '&' : '?';
-    const res = await fetch(`${url}${sep}token=${encodeURIComponent(token || '')}`, { cache: 'no-store' });
-    const data = await res.json();
+    const data = await fetchGSheetJson(`${url}${sep}token=${encodeURIComponent(token || '')}`, { cache: 'no-store' });
     if (!data.ok) throw new Error(data.error || 'Gagal tarik data');
+    const remoteDeleted = Array.isArray(data.config?.deletedTxIds) ? data.config.deletedTxIds : [];
+    const mergedDeleted = [...new Set([...(state.config.deletedTxIds || []), ...remoteDeleted])].slice(-150);
     if (Array.isArray(data.transactions) && (!silent || data.transactions.length > 0)) {
       const remoteTxs = data.transactions.map((t) => ({ ...t, date: normalizeDateISO(t.date) }));
-      state.transactions = (silent && hasPendingSync())
-        ? mergeTransactionsById(state.transactions, remoteTxs)
+      state.transactions = silent
+        ? mergeTransactionsById(state.transactions, remoteTxs, mergedDeleted)
         : remoteTxs;
     }
     if (Array.isArray(data.wallets) && data.wallets.length > 0) state.wallets = data.wallets;
     if (Array.isArray(data.goals) && (!silent || data.goals.length > 0)) state.goals = data.goals;
     if (data.config && typeof data.config === 'object') {
-      state.config = { ...DEFAULT_CONFIG, ...data.config, budgets: { ...DEFAULT_CONFIG.budgets, ...(data.config.budgets || {}) } };
+      state.config = {
+        ...DEFAULT_CONFIG,
+        ...data.config,
+        budgets: { ...DEFAULT_CONFIG.budgets, ...(data.config.budgets || {}) },
+        deletedTxIds: mergedDeleted,
+      };
     }
     saveState(false);
     populateWalletSelects();
@@ -910,11 +943,15 @@ if ('serviceWorker' in navigator) {
 }
 
 window.addEventListener('online', () => {
-  if (hasPendingSync() && localStorage.getItem(AUTH_KEY) === '1') pushToGSheet(true);
+  if (localStorage.getItem(AUTH_KEY) !== '1') return;
+  if (hasPendingSync()) pushToGSheet(true);
+  else pullFromGSheet(true);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && hasPendingSync() && localStorage.getItem(AUTH_KEY) === '1') {
-    pushToGSheet(true);
+  if (localStorage.getItem(AUTH_KEY) !== '1') return;
+  if (document.visibilityState === 'visible') {
+    if (hasPendingSync()) pushToGSheet(true);
+    else pullFromGSheet(true);
   }
 });
 
@@ -982,6 +1019,23 @@ document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('[data-open-health]').forEach((b) => b.addEventListener('click', openHealthModal));
 $('closeHealthModal').addEventListener('click', () => $('healthModal').close());
 $('btnOpenTips').addEventListener('click', () => $('tipsModal').showModal());
+$('btnRefreshApp').addEventListener('click', async () => {
+  const btn = $('btnRefreshApp');
+  btn.disabled = true;
+  showToast('Menyinkronkan & memuat ulang...', 'success');
+  try {
+    if (loadGSheetConfig().url) {
+      if (hasPendingSync()) await pushToGSheet(true);
+      else await pullFromGSheet(true);
+    }
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update().catch(() => {});
+    }
+  } finally {
+    window.location.reload();
+  }
+});
 $('closeTipsModal').addEventListener('click', () => $('tipsModal').close());
 $('closeRatioModal').addEventListener('click', () => $('ratioModal').close());
 $('homeIncomeCol').addEventListener('click', () => {
@@ -1436,6 +1490,8 @@ document.addEventListener('click', (e) => {
       message1: `Yakin ingin menghapus transaksi "${tx?.note || getCategoryLabel(tx?.type, tx?.category) || 'ini'}" (${formatIDR(tx?.amount || 0)})?`,
       confirmBtnText: 'Ya, Hapus Transaksi',
       onConfirm: () => {
+        if (!Array.isArray(state.config.deletedTxIds)) state.config.deletedTxIds = [];
+        state.config.deletedTxIds = [...new Set([...state.config.deletedTxIds, String(txId)])].slice(-150);
         state.transactions = state.transactions.filter((item) => item.id !== txId);
         saveState(); renderAll(); showToast('Transaksi dihapus.', 'success');
       },
@@ -1724,7 +1780,11 @@ $('btnClearData').addEventListener('click', () => {
       state.transactions = [];
       state.goals = [];
       state.wallets = structuredClone(EMPTY_WALLETS);
-      saveState(); populateWalletSelects(); renderAll();
+      state.config.deletedTxIds = [];
+      saveState(false);
+      setPendingSync(true);
+      pushToGSheet(true, { skipMerge: true });
+      populateWalletSelects(); renderAll();
       showToast('Data direset ke Rp 0.', 'warning');
     },
   });

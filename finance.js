@@ -356,13 +356,14 @@ export function parseReceiptText(rawText) {
   };
 }
 
-export function mergeTransactionsById(localTxs = [], remoteTxs = []) {
+export function mergeTransactionsById(localTxs = [], remoteTxs = [], deletedIds = []) {
+  const deleted = new Set((deletedIds || []).map(String));
   const byId = new Map();
   for (const tx of remoteTxs) {
-    if (tx && tx.id) byId.set(String(tx.id), tx);
+    if (tx && tx.id && !deleted.has(String(tx.id))) byId.set(String(tx.id), tx);
   }
   for (const tx of localTxs) {
-    if (tx && tx.id) byId.set(String(tx.id), tx);
+    if (tx && tx.id && !deleted.has(String(tx.id))) byId.set(String(tx.id), tx);
   }
   return Array.from(byId.values());
 }
